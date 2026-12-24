@@ -18,6 +18,8 @@
   web app address and the new Google Client ID), then upload this file again. The address is the scanner's address plus
   dashboard/ (https://slscicebphil.github.io/sinulog-tod/dashboard/). TEST COPY: add ?test to the address.
 
+  v0.10 24 Dec 2026  Manage > Incident Commander (asked for by Fritz; needs back end v0.22): the main Incident Commander is picked by name,
+                     never by typing an ID. If they are timed in already, it asks whether they get the role now.
   v0.9  24 Dec 2026  Manage (asked for by Fritz; needs back end v0.21): officers, waivers, corrections and Spare ID cards in hand are changed from the Menu, with a new
                      Google sign-in each time, old and new values shown before saving, a list of changes, and Undo.
   v0.8  23 Dec 2026  Moved to the group's own accounts: new page address and new tracker (web app address). No change in how it works.
@@ -528,7 +530,7 @@ const CONFIG = {
   WEB_APP: 'https://script.google.com/macros/s/AKfycbyYD7UyaVeV6Km1BFu1POt8jVd4TJpRorzKcqAxwfVU3-_SEsuazD58SCJErMBPUfAVMg/exec',
   CLIENT_ID: '555116379546-kisdasve1n194vkejhlfo8dobt02fq09.apps.googleusercontent.com'
 };
-const APP_VERSION = '0.9';
+const APP_VERSION = '0.10';
 const TEST = /[?&]test\b/.test(location.search) || /\/test\//.test(location.pathname);
 const TV = /[?&]tv\b/.test(location.search);
 const API_URL = TEST ? CONFIG.WEB_APP_TEST : CONFIG.WEB_APP;
@@ -3485,10 +3487,11 @@ if (!TV) $('btn-help').onclick = () => guide(edit ? 'edit' : '');
 // ======================= end v0.4.3 =======================
 
 // ======================= v0.9: Manage (asked for by Fritz, 24 Dec 2026; needs back end v0.21) =======================
-// Only what may need changing during duty (rule from Fritz): officers, waivers, corrections and the Spare ID cards in hand.
+// Only what may need changing during duty (rule from Fritz): officers, waivers, corrections, the Spare ID cards in hand and
+// the main Incident Commander (v0.10, needs back end v0.22).
 // Stations are changed in Edit Mode > Places…; what is set once a year stays in the spreadsheet. It has its own Google sign-in every time, because this laptop stays signed in
 // and is shared. Nothing here is saved on the laptop: closing Manage forgets the pass and the lists.
-let mg = null;            // { pass, exp, me, people, officers, waivers, approvers, reasons, spare, log, tab } while Manage is open
+let mg = null;            // { pass, exp, me, people, officers, waivers, approvers, reasons, spare, mainIc, log, tab } while Manage is open
 let mgCredential = null;  // set while Manage waits for its own Google sign-in
 const mgReady = () => { const v = String((data && data.version) || '0').split('.').map(Number); return v[0] > 0 || (v[1] || 0) >= 21; };
 const mgDay = (d) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(d + 'T00:00:00Z')).replace(',', '');
@@ -3500,7 +3503,7 @@ function mgClose() { mg = null; mgCredential = null; closeSheet(); }
 function manageSheet() {
   if (!navigator.onLine) { toast('Manage needs internet.'); return; }
   if (!mgReady()) { toast('Manage needs the newer tracker version (0.21).'); return; }
-  mgSignIn('Change officers, waivers, a volunteer\'s details or the Spare ID cards in hand. Sign in again first, because this laptop is shared.');
+  mgSignIn('Change officers, waivers, a volunteer\'s details, the Spare ID cards in hand or the main Incident Commander. Sign in again first, because this laptop is shared.');
 }
 function mgSignIn(text) {
   mg = null;
@@ -3536,7 +3539,7 @@ async function mgCall(action, d, cred, waitMs) {
 
 function mgShow(msg, warnings) {
   if (!mg) return;
-  const tabs = [['officers', 'Officers'], ['waivers', 'Waivers'], ['fix', 'Corrections'], ['spare', 'Spare IDs'], ['log', 'Changes']];
+  const tabs = [['officers', 'Officers'], ['waivers', 'Waivers'], ['fix', 'Corrections'], ['spare', 'Spare IDs']].concat(mg.mainIc === undefined ? [] : [['ic', 'Incident Commander']], [['log', 'Changes']]);
   const tag = (t, amber) => `<span style="display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;margin-left:6px;background:${amber ? 'var(--amber)' : 'var(--band)'};color:${amber ? 'var(--amberText)' : 'var(--slate)'}">${esc(t)}</span>`;
   let body = '';
   if (mg.tab === 'officers') {
@@ -3555,11 +3558,14 @@ function mgShow(msg, warnings) {
       <label for="ms-use">Cards in hand <span class="muted">(blank = every card made)</span></label><input id="ms-use" type="text" inputmode="numeric" maxlength="4" value="${esc(p.usable)}" autocomplete="off">
       <p class="muted" style="font-size:12px;margin:3px 0 0">The dashboard offers only this many, starting from card 001. For example, 25 offers cards 001 to 025. New cards are made in the spreadsheet.</p>
       <p class="err hidden" id="mg-err"></p><div class="btns"><button class="dark" id="ms-ok">Next</button></div>`;
+  } else if (mg.tab === 'ic') {
+    body = `<p style="margin:12px 0 0">Main Incident Commander: <b>${esc(mg.mainIc ? mgIcName(mg.mainIc) : 'nobody chosen')}</b>${mg.mainIc ? ' <button id="mi-clear" style="margin-left:6px">Clear…</button>' : ''}</p>
+      <p class="muted" style="font-size:13px;margin:6px 0 0">When this person times in, they get the Incident Commander role by themselves, and a stand-in goes back to At Base. ${mg.mainIc ? '' : 'While nobody is chosen, give the role on Base\'s card.'}</p>
+      ${mgIcPeople().length ? mgFinder(mg.mainIc ? 'Choose someone else' : 'Choose a person') : '<p class="err">Nobody has an ID yet. Come back after the IDs are made (FINAL: Generate IDs, in the spreadsheet).</p>'}`;
   } else {
     const name = (c) => c.kind === 'Setting' ? mgSetting(c.item) : c.kind === 'Officer' ? ((mg.officers.find(o => o.email === c.item) || {}).name || c.item) : c.kind + ': ' + ((mg.people.find(p => p[0].toLowerCase() === c.item) || [])[1] || c.item);
-    const val = (f, v) => f.field === 'Date of Birth' && /^\d{4}-/.test(v) ? mgDay(v) : v === '' ? '(blank)' : v;
     body = mg.log.length ? `<div class="pick plist">${mg.log.map(c => `<div class="row"${c.undone ? ' style="opacity:.6"' : ''}><span class="nm"><b>${esc(name(c))}</b>${c.undone ? tag('Undone', true) : ''}
-      <ul style="margin:3px 0 3px 18px;padding:0">${c.fields.map(f => `<li>${f.field === 'Added' ? 'Added: ' + esc(f.to) : esc(f.field) + ': ' + esc(val(f, f.from)) + ' → <b>' + esc(val(f, f.to)) + '</b>'}</li>`).join('')}</ul>
+      <ul style="margin:3px 0 3px 18px;padding:0">${c.fields.map(f => `<li>${f.field === 'Added' ? 'Added: ' + esc(f.to) : esc(f.field) + ': ' + esc(mgVal(c, f, f.from)) + ' → <b>' + esc(mgVal(c, f, f.to)) + '</b>'}</li>`).join('')}</ul>
       <small class="muted">${esc(mgWhen(c.when))} · ${esc(c.who)}</small></span><span class="btns">${c.undone ? '' : `<button data-undo="${esc(c.id)}">Undo</button>`}</span></div>`).join('')}</div>` : '<p class="muted">No changes made with Manage yet.</p>';
   }
   openSheet(`<h2>Manage</h2><div class="btns" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${mg.tab === k}" data-tab="${k}" class="${mg.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -3574,9 +3580,13 @@ function mgShow(msg, warnings) {
       { n: w.n, was: { key: w.key, reason: w.reason, by: w.by } }, () => mgShow(), w.key);
   });
   if (mg.tab === 'fix') mgFind((p) => mgDetails(p));
+  if (mg.tab === 'ic' && $('mp-q')) mgFind((p) => mgIc(p), mgIcPeople(), 'Nobody found. Only people with an ID are listed, not walk-ins or Spare IDs.');
+  if ($('mi-clear')) $('mi-clear').onclick = () => mgConfirm('Clear the main Incident Commander?', [['Main Incident Commander', mgIcName(mg.mainIc), 'Nobody']],
+    ['The role will not fill by itself any more. No one\'s role changes now.'], 'Clear', 'manageIc', { key: '', was: { id: mg.mainIc } }, () => mgShow());
   $('sheet').querySelectorAll('[data-undo]').forEach(b => b.onclick = () => {
     const c = mg.log.find(x => x.id === b.dataset.undo);
-    mgConfirm('Undo this change?', c.fields.map(f => f.field === 'Added' ? ['Added', f.to, '(removed)'] : [f.field, f.to, f.from]), [], 'Undo', 'manageUndo', { id: c.id }, () => mgShow(), c.kind === 'Officer' ? '' : c.item);
+    mgConfirm('Undo this change?', c.fields.map(f => f.field === 'Added' ? ['Added', f.to, '(removed)'] : [f.field, mgVal(c, f, f.to), mgVal(c, f, f.from)]),
+      c.item === MG_IC ? ['No one\'s role changes now. Roles are changed on Base\'s card.'] : [], 'Undo', 'manageUndo', { id: c.id }, () => mgShow(), c.kind === 'Officer' ? '' : c.item);
   });
   if ($('ms-ok')) $('ms-ok').onclick = () => {
     const p = mg.spare, was = { usable: p.usable }, n = $('ms-use').value.trim();
@@ -3606,7 +3616,7 @@ function mgConfirm(title, changes, notes, okLabel, action, d, back, who) {
       mgTake(r);
       if (r.refresh) { mgRefresh(r.message, who); return; }
       mgShow(r.message, r.warnings);
-      if (action === 'manageSpare' || action === 'manageUndo') refresh(true);      // the Spare IDs left follow
+      if (action === 'manageSpare' || action === 'manageIc' || action === 'manageUndo') refresh(true);      // the Spare IDs left, or Base's card, follow
     } catch (x) {
       lockUi(false, btn);
       if (x.code === 'MANAGE_SIGN_IN') { mgSignIn('Your 15 minutes are over. Nothing was saved. Sign in again to go on.'); return; }
@@ -3624,7 +3634,7 @@ function mgOfficer(o) {
     <label for="mo-role">Role</label><select id="mo-role"><option value="Officer">Officer: also counts as cleared for duty (TWG)</option><option value="Honorary Member">Honorary Member: helps with the apps only</option></select>
     <label class="check"><input type="checkbox" id="mo-active"${!o || o.active ? ' checked' : ''}${me ? ' disabled' : ''}> <span><b>Active:</b> can sign in to the scanner and this dashboard</span></label>
     <label class="check"><input type="checkbox" id="mo-approve"${o && o.approve ? ' checked' : ''}> <span><b>Can approve waivers</b></span></label>
-    <label class="check"><input type="checkbox" id="mo-manage"${o && o.manage ? ' checked' : ''}${me ? ' disabled' : ''}> <span><b>Can Manage:</b> can change officers, waivers, corrections and Spare ID cards here</span></label>
+    <label class="check"><input type="checkbox" id="mo-manage"${o && o.manage ? ' checked' : ''}${me ? ' disabled' : ''}> <span><b>Can Manage:</b> can change officers, waivers, corrections, Spare ID cards and the main Incident Commander here</span></label>
     ${me ? '<p class="muted" style="font-size:12px">You can\'t switch off your own access. Another manager can.</p>' : ''}
     <p class="err hidden" id="mg-err"></p><div class="actions"><button class="dark" id="mo-ok">Next</button><button id="mo-x">Back</button></div>`, true);
   $('mo-role').value = o ? o.role : 'Officer';
@@ -3656,7 +3666,7 @@ function mgOfficerBack(o, n) {
   $('mo-name').value = n.name; $('mo-role').value = n.role; $('mo-active').checked = n.active; $('mo-approve').checked = n.approve; $('mo-manage').checked = n.manage;
 }
 
-const mgTake = (r) => { ['me', 'people', 'officers', 'waivers', 'approvers', 'reasons', 'spare', 'log'].forEach(k => { if (r[k] !== undefined) mg[k] = r[k]; }); };
+const mgTake = (r) => { ['me', 'people', 'officers', 'waivers', 'approvers', 'reasons', 'spare', 'mainIc', 'log'].forEach(k => { if (r[k] !== undefined) mg[k] = r[k]; }); };
 /** After a waiver or a correction: the tracker works out the volunteer list again, so it counts now and not at the next hour. */
 async function mgRefresh(msg, who) {
   openSheet(`<h2>Saved</h2><p>${esc(msg)}</p><p class="muted" id="mg-wait">Updating the volunteer list. This takes about a minute; please keep this open…</p>`, true);
@@ -3678,15 +3688,15 @@ async function mgRefresh(msg, who) {
   refresh(true);
 }
 
-/** A search box that lists people as you type. mgFind(fn) wires it: fn gets the person picked. */
-const mgFinder = () => `<label for="mp-q">Volunteer *</label><input id="mp-q" placeholder="Type a name or ID" autocomplete="off"><div class="pick hidden" id="mp-l" style="max-height:34vh"></div>`;
-function mgFind(fn) {
+/** A search box that lists people as you type. mgFind(fn, list, none) wires it: fn gets the person picked. */
+const mgFinder = (label) => `<label for="mp-q">${esc(label || 'Volunteer *')}</label><input id="mp-q" placeholder="Type a name or ID" autocomplete="off"><div class="pick hidden" id="mp-l" style="max-height:34vh"></div>`;
+function mgFind(fn, list, none) {
   $('mp-q').oninput = () => {
     const words = $('mp-q').value.trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
-    const hits = words.join('').length < 2 ? [] : mg.people.filter(p => { const t = (p[1] + ' ' + p[2]).toLowerCase(); return words.every(w => t.includes(w)); });
+    const hits = words.join('').length < 2 ? [] : (list || mg.people).filter(p => { const t = (p[1] + ' ' + p[2]).toLowerCase(); return words.every(w => t.includes(w)); });
     $('mp-l').classList.toggle('hidden', words.join('').length < 2);
     $('mp-l').innerHTML = hits.slice(0, 12).map(p => `<div class="row"><span class="nm"><b>${esc(p[1])}</b><br><small class="muted">${esc(p[2] || 'No ID yet')} · ${esc(p[3])}${p[4] ? ' (' + esc(p[4]) + ')' : ''}</small></span><span class="btns"><button data-k="${esc(p[0])}">Choose</button></span></div>`).join('')
-      + (hits.length > 12 ? `<p class="muted" style="padding:6px">${hits.length - 12} more. Type more of the name.</p>` : hits.length ? '' : '<p class="muted" style="padding:6px">Nobody found. Walk-ins are not in this list.</p>');
+      + (hits.length > 12 ? `<p class="muted" style="padding:6px">${hits.length - 12} more. Type more of the name.</p>` : hits.length ? '' : `<p class="muted" style="padding:6px">${none || 'Nobody found. Walk-ins are not in this list.'}</p>`);
     $('mp-l').querySelectorAll('[data-k]').forEach(b => b.onclick = () => fn(mg.people.find(p => p[0] === b.dataset.k)));
   };
   $('mp-q').focus();
@@ -3769,6 +3779,47 @@ function mgCorrect(p, f, v, health, typed) {
     if (f === 'Date of Birth') notes.push('This decides whether the person counts as a minor.');
     mgConfirm('Save this correction?', [[f, now, n]], notes, 'Save', 'manageCorrect', { key: p[0], field: f, was: now, value: n }, () => mgCorrect(p, f, v, health, n), p[0].toLowerCase());
   };
+}
+// ---- Main Incident Commander (v0.10). The tracker keeps an ID; people here only see and pick names.
+const MG_IC = 'Main Incident Commander';
+const mgIcPeople = () => mg.people.filter(p => /^@\d{4}-SLVD?\d+$/i.test(p[2]));      // real IDs only; the tracker checks again
+function mgIcName(id) {
+  const p = mg.people.find(x => x[2].toUpperCase() === id), q = p ? null : person(id);
+  return p ? p[1] : q && q.name && q.name !== id ? q.name : id + ' (not on the volunteer list)';
+}
+const mgVal = (c, f, v) => c.item === MG_IC ? (v ? mgIcName(v) : 'Nobody') : f.field === 'Date of Birth' && /^\d{4}-/.test(v) ? mgDay(v) : v === '' ? '(blank)' : v;
+/** Someone was picked. The tracker says whether they are timed in; then the officer decides if they get the role now. */
+async function mgIc(p) {
+  if (p[2].toUpperCase() === mg.mainIc) { mgShow('', [p[1] + ' is already the main Incident Commander.']); return; }
+  openSheet(`<h2>${esc(p[1])}</h2><p class="muted">Checking if they are timed in…</p>`, true);
+  const waits = () => queue.ops.some(o => o.data.role === 'IC' || o.data.id === p[2] || (o.data.ids || []).indexOf(p[2]) !== -1);
+  let t;
+  try {
+    if (waits()) await refresh(true);                                  // send what this laptop did first
+    if (!mg) return;
+    if (waits()) throw new Error('A change for this person or for the Incident Commander is still waiting to be sent. Close Manage, press Send now at the top, then try again.');
+    t = await mgCall('manageIcLook', { key: p[0] });
+  } catch (e) { if (!mg) return; if (e.code === 'MANAGE_SIGN_IN') { mgSignIn('Sign in again to go on.'); return; } if (e.code === 'NOT_MANAGER') { mgClose(); toast(e.message); return; }
+    mgShow('', [e.lost ? 'No answer from the tracker. Nothing was saved. Try again.' : e.message]); return; }
+  if (mg) mgIcAsk(p, t);
+}
+function mgIcAsk(p, t, typed) {
+  const next = (give) => {
+    const rows = [[MG_IC, mg.mainIc ? mgIcName(mg.mainIc) : 'Nobody', p[1]]], notes = [];
+    if (give !== undefined) rows.push(['Has the role now', t.holder || 'Nobody', give ? p[1] : (t.holder || 'Nobody')]);
+    if (!/^Cleared/.test(p[3])) notes.push(p[1] + ' is not cleared for duty' + (p[4] ? ' (' + p[4] + ')' : '') + '.');
+    if (give && t.where) notes.push(p[1] + ' leaves ' + t.where + '. Check that it still has enough people.');
+    if (give && t.holder) notes.push(t.holder + ' goes back to At Base.');
+    mgConfirm('Save the main Incident Commander?', rows, notes, 'Save', 'manageIc', { key: p[0], was: { id: mg.mainIc }, give, seen: { where: t.where, holder: t.holder } },
+      () => give === undefined ? mgShow() : mgIcAsk(p, t, give));
+  };
+  if (!t.on || t.has) return next();
+  openSheet(`<h2>Give the role now?</h2><p><b>${esc(p[1])}</b> is already timed in${t.where ? ' (' + esc(t.where) + ')' : ', at Base'}. ${t.holder ? esc(t.holder) + ' has the Incident Commander role now.' : 'Nobody has the Incident Commander role now.'}</p>
+    <label class="check"><input type="radio" name="mi" value="1"${typed === true ? ' checked' : ''}> <span><b>Yes, give them the role now</b></span></label>
+    <label class="check"><input type="radio" name="mi" value="0"${typed === false ? ' checked' : ''}> <span><b>Not now:</b> no one moves today. You can still give the role on Base's card</span></label>
+    <p class="err hidden" id="mg-err"></p><div class="actions"><button class="dark" id="mi-ok">Next</button><button id="mi-x">Back</button></div>`, true);
+  $('mi-x').onclick = () => mgShow();
+  $('mi-ok').onclick = () => { const c = $('sheet').querySelector('[name=mi]:checked'); if (!c) return mgErr('Choose one.'); next(c.value === '1'); };
 }
 /** Closes by itself when the 15 minutes are over, so the shared laptop is not left open. */
 setInterval(() => { if (mg && !working && Date.now() > mg.exp) mgSignIn('Your 15 minutes are over, so Manage closed itself. Sign in again to go on.'); }, 5000);
@@ -3984,7 +4035,8 @@ function guide() {
     once a minute (the amber pill at the top says when; click it to <b>Send now</b>), and each action keeps the time you did it.
     With no internet it simply waits. Same as yesterday, Places… and saving pins need internet.
     Anything refused later is listed under Menu > Problems.</p>
-    <p><b>Manage…</b> (Menu, needs internet): people with <b>Can Manage</b> add officers or switch them on or off, add or withdraw a waiver, correct a volunteer's details and set how many Spare ID cards are in hand.
+    <p><b>Manage…</b> (Menu, needs internet): people with <b>Can Manage</b> add officers or switch them on or off, add or withdraw a waiver, correct a volunteer's details set how many Spare ID cards are in hand
+    and choose the main Incident Commander by name.
     It asks for a new Google sign-in each time and closes after 15 minutes. Old and new values are shown before saving. <b>Changes</b> lists who changed what, with <b>Undo</b>.</p>
     <p><b>TV view</b>: opens a second window for the TV. It starts the same as this screen (map position, labels, legend,
     filter, markups), then keeps its own settings: move the mouse onto the TV's top bar for its control strip (zoom, Recenter, Labels,
