@@ -6,6 +6,7 @@
  * WHEN YOU CHANGE ANY DASHBOARD FILE: raise the number in VERSION below (for example to 0.2), then upload.
  * The laptop shows "A new version of the dashboard is ready" the next time it opens with internet.
  *
+ *  dashboard-0.9   24 Dec 2026 Manage: officers, waivers, corrections and Spare ID cards in hand (needs back end v0.21).
  *  dashboard-0.8   23 Dec 2026 Moved to the group's own accounts (new address, new tracker).
  *  dashboard-0.7.1 22 Dec 2026 Cancel button on the rule pop-up.
  *  dashboard-0.7   22 Dec 2026 Back on duty (any number of returns), Time in and deploy, late time out notifications.
@@ -25,7 +26,7 @@
  *  dashboard-0.1  14 Dec 2026  First version (Phase 4, Step 1: live view).
  */
 const PREFIX = /\/test\//.test(self.location.pathname) ? 'test-dashboard-' : 'dashboard-';
-const VERSION = PREFIX + '0.8';
+const VERSION = PREFIX + '0.9';
 const FILES = ['./', 'index.html', 'map.svg', 'manifest.webmanifest', '../logo.png', '../icon-192.png', '../icon-512.png'];
 
 self.addEventListener('install', (e) => {

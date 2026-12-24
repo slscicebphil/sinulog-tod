@@ -18,6 +18,8 @@
   web app address and the new Google Client ID), then upload this file again. The address is the scanner's address plus
   dashboard/ (https://slscicebphil.github.io/sinulog-tod/dashboard/). TEST COPY: add ?test to the address.
 
+  v0.9  24 Dec 2026  Manage (asked for by Fritz; needs back end v0.21): officers, waivers, corrections and Spare ID cards in hand are changed from the Menu, with a new
+                     Google sign-in each time, old and new values shown before saving, a list of changes, and Undo.
   v0.8  23 Dec 2026  Moved to the group's own accounts: new page address and new tracker (web app address). No change in how it works.
   v0.7.1 22 Dec 2026 Cancel on "This lineup breaks a rule" (approved by Fritz): nothing is sent and nobody moves.
   v0.7  22 Dec 2026  Back on duty (asked by Fritz 22 Dec; needs back end v0.16): someone who timed out can return any number of times.
@@ -429,6 +431,7 @@
   <button id="m-sync">Refresh now</button>
   <button id="m-same">Same as yesterday (place statuses)</button>
   <button id="m-cards">Spare ID cards…</button>
+  <button id="m-manage">Manage…</button>
   <button id="m-problems">Problems</button>
   <button id="m-guide">How this works</button>
   <button id="m-signout">Sign out</button>
@@ -525,7 +528,7 @@ const CONFIG = {
   WEB_APP: 'https://script.google.com/macros/s/AKfycbyYD7UyaVeV6Km1BFu1POt8jVd4TJpRorzKcqAxwfVU3-_SEsuazD58SCJErMBPUfAVMg/exec',
   CLIENT_ID: '555116379546-kisdasve1n194vkejhlfo8dobt02fq09.apps.googleusercontent.com'
 };
-const APP_VERSION = '0.8';
+const APP_VERSION = '0.9';
 const TEST = /[?&]test\b/.test(location.search) || /\/test\//.test(location.pathname);
 const TV = /[?&]tv\b/.test(location.search);
 const API_URL = TEST ? CONFIG.WEB_APP_TEST : CONFIG.WEB_APP;
@@ -3481,6 +3484,297 @@ if (!TV) $('spare-left').onclick = () => sparePicker();
 if (!TV) $('btn-help').onclick = () => guide(edit ? 'edit' : '');
 // ======================= end v0.4.3 =======================
 
+// ======================= v0.9: Manage (asked for by Fritz, 24 Dec 2026; needs back end v0.21) =======================
+// Only what may need changing during duty (rule from Fritz): officers, waivers, corrections and the Spare ID cards in hand.
+// Stations are changed in Edit Mode > Places…; what is set once a year stays in the spreadsheet. It has its own Google sign-in every time, because this laptop stays signed in
+// and is shared. Nothing here is saved on the laptop: closing Manage forgets the pass and the lists.
+let mg = null;            // { pass, exp, me, people, officers, waivers, approvers, reasons, spare, log, tab } while Manage is open
+let mgCredential = null;  // set while Manage waits for its own Google sign-in
+const mgReady = () => { const v = String((data && data.version) || '0').split('.').map(Number); return v[0] > 0 || (v[1] || 0) >= 21; };
+const mgDay = (d) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(d + 'T00:00:00Z')).replace(',', '');
+const mgWhen = (t) => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: 'numeric', month: 'short' }).format(new Date(t)) + ', ' + hhmm(t);
+const mgYes = (b) => b ? 'Yes' : 'No';
+const mgSetting = (k) => ({ 'Usable Spare IDs': 'Spare IDs: cards in hand', 'Spare IDs': 'Spare IDs: make each time' }[k] || k);
+function mgClose() { mg = null; mgCredential = null; closeSheet(); }
+
+function manageSheet() {
+  if (!navigator.onLine) { toast('Manage needs internet.'); return; }
+  if (!mgReady()) { toast('Manage needs the newer tracker version (0.21).'); return; }
+  mgSignIn('Change officers, waivers, a volunteer\'s details or the Spare ID cards in hand. Sign in again first, because this laptop is shared.');
+}
+function mgSignIn(text) {
+  mg = null;
+  openSheet(`<h2>Manage</h2><p>${esc(text)}</p><p class="muted" style="font-size:13px">Only people with Can Manage can open it. It closes by itself after 15 minutes.</p>
+    <div id="mg-g" style="display:flex;justify-content:center;margin:12px 0"></div><p class="err hidden" id="mg-err"></p><div class="actions"><button id="mg-x">Cancel</button></div>`, true);
+  $('mg-x').onclick = mgClose;
+  mgCredential = async (token) => {
+    $('mg-g').innerHTML = '<p class="muted">Opening Manage…</p>';
+    try {
+      const r = await mgCall('manageOpen', {}, { idToken: token });
+      if (!mgCredential) return;                                   // cancelled while waiting
+      mgCredential = null; mg = Object.assign({ tab: 'officers' }, r); mgShow();
+    } catch (e) {
+      if (!$('mg-err')) return;
+      $('mg-err').textContent = e.message; $('mg-err').classList.remove('hidden'); $('mg-g').innerHTML = ''; showSignInButton($('mg-g'));
+    }
+  };
+  showSignInButton($('mg-g'));
+}
+/** Manage's own request: never the laptop's everyday pass. */
+async function mgCall(action, d, cred, waitMs) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), waitMs || 40000);
+  let j;
+  try {
+    const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctl.signal,
+      body: JSON.stringify(Object.assign({ action, data: Object.assign({ device: devName() }, d) }, cred || { managePass: mg && mg.pass })) });
+    j = await r.json();
+  } catch (e) { const x = new Error(cred ? 'Could not reach the tracker. Try again.' : 'No answer from the tracker, so it may or may not be saved. Close Manage, open it again and check.'); x.lost = true; throw x; }
+  finally { clearTimeout(timer); }
+  if (!j.ok) { const e = new Error(j.error || 'The tracker refused the request.'); e.code = j.code; throw e; }
+  return j.data;
+}
+
+function mgShow(msg, warnings) {
+  if (!mg) return;
+  const tabs = [['officers', 'Officers'], ['waivers', 'Waivers'], ['fix', 'Corrections'], ['spare', 'Spare IDs'], ['log', 'Changes']];
+  const tag = (t, amber) => `<span style="display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;margin-left:6px;background:${amber ? 'var(--amber)' : 'var(--band)'};color:${amber ? 'var(--amberText)' : 'var(--slate)'}">${esc(t)}</span>`;
+  let body = '';
+  if (mg.tab === 'officers') {
+    const list = mg.officers.map((o, i) => [o, i]).sort((a, b) => (b[0].active - a[0].active) || a[0].name.localeCompare(b[0].name));
+    body = `<div class="btns"><button class="dark" id="mg-add">+ Add an officer</button></div><div class="pick plist">${list.map(([o, i]) =>
+      `<div class="row"${o.active ? '' : ' style="opacity:.65"'}><span class="nm"><b>${esc(o.name || o.email)}</b>${o.email === mg.me ? tag('You') : ''}${o.role === 'Honorary Member' ? tag('Honorary Member') : ''}${o.active ? '' : tag('Off', true)}${o.manage ? tag('Can Manage') : ''}${o.approve ? tag('Approves waivers') : ''}<br><small class="muted" style="text-align:left">${esc(o.email)}</small></span><span class="btns"><button data-i="${i}">Change</button></span></div>`).join('')}</div>`;
+  } else if (mg.tab === 'waivers') {
+    body = `<p class="muted" style="font-size:13px;margin:10px 0 0">A waiver lets someone serve without the training. They still need a uniform.</p><div class="btns"><button class="dark" id="mg-add">+ Add a waiver</button></div>
+      ${mg.waivers.length ? `<div class="pick plist">${mg.waivers.map((w, i) => `<div class="row"${w.withdrawn ? ' style="opacity:.65"' : ''}><span class="nm"><b>${esc(w.name || w.key)}</b>${w.withdrawn ? tag('Withdrawn', true) : w.result && w.result !== 'Valid' && w.result !== 'Withdrawn' ? tag(w.result, true) : ''}
+        <br><small class="muted">${esc(/^Other/.test(w.reason) ? w.other : w.reason)} · approved by ${esc(w.by || 'nobody yet')}${w.date ? ' · ' + esc(mgDay(w.date)) : ''}</small></span><span class="btns">${w.withdrawn ? '' : `<button data-wd="${i}">Withdraw</button>`}</span></div>`).join('')}</div>` : '<p class="muted">No waivers yet.</p>'}`;
+  } else if (mg.tab === 'fix') {
+    body = `<p class="muted" style="font-size:13px;margin:10px 0 0">For a wrong name, phone number or other detail of a registered volunteer. For a walk-in, open their card and press Update details.</p>${mgFinder()}`;
+  } else if (mg.tab === 'spare') {
+    const p = mg.spare;
+    body = `<p style="margin:12px 0 0">${p.made ? `<b>${p.made}</b> Spare IDs are made${p.lost ? ', ' + p.lost + ' marked as lost' : ''}.` : 'No Spare IDs are made yet.'}</p>
+      <label for="ms-use">Cards in hand <span class="muted">(blank = every card made)</span></label><input id="ms-use" type="text" inputmode="numeric" maxlength="4" value="${esc(p.usable)}" autocomplete="off">
+      <p class="muted" style="font-size:12px;margin:3px 0 0">The dashboard offers only this many, starting from card 001. For example, 25 offers cards 001 to 025. New cards are made in the spreadsheet.</p>
+      <p class="err hidden" id="mg-err"></p><div class="btns"><button class="dark" id="ms-ok">Next</button></div>`;
+  } else {
+    const name = (c) => c.kind === 'Setting' ? mgSetting(c.item) : c.kind === 'Officer' ? ((mg.officers.find(o => o.email === c.item) || {}).name || c.item) : c.kind + ': ' + ((mg.people.find(p => p[0].toLowerCase() === c.item) || [])[1] || c.item);
+    const val = (f, v) => f.field === 'Date of Birth' && /^\d{4}-/.test(v) ? mgDay(v) : v === '' ? '(blank)' : v;
+    body = mg.log.length ? `<div class="pick plist">${mg.log.map(c => `<div class="row"${c.undone ? ' style="opacity:.6"' : ''}><span class="nm"><b>${esc(name(c))}</b>${c.undone ? tag('Undone', true) : ''}
+      <ul style="margin:3px 0 3px 18px;padding:0">${c.fields.map(f => `<li>${f.field === 'Added' ? 'Added: ' + esc(f.to) : esc(f.field) + ': ' + esc(val(f, f.from)) + ' → <b>' + esc(val(f, f.to)) + '</b>'}</li>`).join('')}</ul>
+      <small class="muted">${esc(mgWhen(c.when))} · ${esc(c.who)}</small></span><span class="btns">${c.undone ? '' : `<button data-undo="${esc(c.id)}">Undo</button>`}</span></div>`).join('')}</div>` : '<p class="muted">No changes made with Manage yet.</p>';
+  }
+  openSheet(`<h2>Manage</h2><div class="btns" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${mg.tab === k}" data-tab="${k}" class="${mg.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    ${msg ? `<p id="mg-msg" style="background:#e7f6ee;color:#14532d;padding:8px 10px;border-radius:8px;margin:10px 0 0">${esc(msg)}</p>` : ''}${(warnings || []).map(w => `<p class="err">${esc(w)}</p>`).join('')}
+    ${body}<div class="actions"><button id="mg-x">Close</button></div>`, true);
+  $('mg-x').onclick = mgClose;
+  $('sheet').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { mg.tab = b.dataset.tab; mgShow(); });
+  $('sheet').querySelectorAll('[data-i]').forEach(b => b.onclick = () => mgOfficer(mg.officers[+b.dataset.i]));
+  $('sheet').querySelectorAll('[data-wd]').forEach(b => b.onclick = () => {
+    const w = mg.waivers[+b.dataset.wd];
+    mgConfirm('Withdraw the waiver of ' + (w.name || w.key) + '?', [['Withdrawn', 'No', 'Yes']], ['Without the waiver, this person is cleared only with both training days and a uniform.'], 'Withdraw', 'manageWithdraw',
+      { n: w.n, was: { key: w.key, reason: w.reason, by: w.by } }, () => mgShow(), w.key);
+  });
+  if (mg.tab === 'fix') mgFind((p) => mgDetails(p));
+  $('sheet').querySelectorAll('[data-undo]').forEach(b => b.onclick = () => {
+    const c = mg.log.find(x => x.id === b.dataset.undo);
+    mgConfirm('Undo this change?', c.fields.map(f => f.field === 'Added' ? ['Added', f.to, '(removed)'] : [f.field, f.to, f.from]), [], 'Undo', 'manageUndo', { id: c.id }, () => mgShow(), c.kind === 'Officer' ? '' : c.item);
+  });
+  if ($('ms-ok')) $('ms-ok').onclick = () => {
+    const p = mg.spare, was = { usable: p.usable }, n = $('ms-use').value.trim();
+    const err = (t) => { $('mg-err').textContent = t; $('mg-err').classList.remove('hidden'); };
+    if (n !== '' && !/^[1-9]\d*$/.test(n)) return err('Cards in hand must be a whole number from 1, or blank for every card made.');
+    if (n !== '' && p.made && +n > p.made) return err('Only ' + p.made + ' Spare IDs are made, so cards in hand can\'t be more than that.');
+    if (n === was.usable) return err('Nothing is changed yet.');
+    mgConfirm('Save this number?', [['Cards in hand', was.usable || 'Every card', n || 'Every card']], [], 'Save', 'manageSpare', { was, usable: n }, () => { mgShow(); $('ms-use').value = n; });
+  };
+  if ($('mg-add')) $('mg-add').onclick = () => mg.tab === 'officers' ? mgOfficer(null) : mgWaiver(null);
+}
+
+/** What will change, old and new, before anything is saved. */
+function mgConfirm(title, changes, notes, okLabel, action, d, back, who) {
+  const v = (x) => x === '' ? '(blank)' : /^\d{4}-\d\d-\d\d$/.test(x) ? mgDay(x) : x;
+  openSheet(`<h2>${esc(title)}</h2><table style="width:100%;border-collapse:collapse;font-size:14px"><tr>${['', 'Now', 'New'].map(h => `<th style="text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)">${h}</th>`).join('')}</tr>
+    ${changes.map(c => `<tr><td style="padding:6px" class="muted">${esc(c[0])}</td><td style="padding:6px;overflow-wrap:anywhere">${esc(v(c[1]))}</td><td style="padding:6px;overflow-wrap:anywhere"><b>${esc(v(c[2]))}</b></td></tr>`).join('')}</table>
+    ${notes.map(n => `<p class="err">${esc(n)}</p>`).join('')}<p class="err hidden" id="mg-err"></p>
+    <div class="actions"><button class="dark" id="mg-ok">${esc(okLabel)}</button><button id="mg-back">Back</button></div>`, true);
+  $('mg-back').onclick = back;
+  $('mg-ok').onclick = async (e) => {
+    const btn = e.currentTarget;
+    lockUi(true, btn);
+    try {
+      const r = await mgCall(action, d);
+      lockUi(false, btn);
+      mgTake(r);
+      if (r.refresh) { mgRefresh(r.message, who); return; }
+      mgShow(r.message, r.warnings);
+      if (action === 'manageSpare' || action === 'manageUndo') refresh(true);      // the Spare IDs left follow
+    } catch (x) {
+      lockUi(false, btn);
+      if (x.code === 'MANAGE_SIGN_IN') { mgSignIn('Your 15 minutes are over. Nothing was saved. Sign in again to go on.'); return; }
+      if (x.code === 'NOT_MANAGER') { mgClose(); toast(x.message); return; }
+      $('mg-err').textContent = x.message; $('mg-err').classList.remove('hidden'); $('mg-ok').classList.toggle('hidden', !!x.lost);
+    }
+  };
+}
+
+function mgOfficer(o) {
+  const me = !!o && o.email === mg.me;
+  openSheet(`<h2>${o ? esc(o.name || o.email) : 'Add an officer'}</h2>
+    ${o ? `<p class="muted" style="margin:0">${esc(o.email)}</p>` : '<label for="mo-email">Google email *</label><input id="mo-email" type="email" maxlength="120" placeholder="name@gmail.com" autocomplete="off">'}
+    <label for="mo-name">Name * <span class="muted">(Family name, First name)</span></label><input id="mo-name" maxlength="80" value="${esc(o ? o.name : '')}" placeholder="e.g. Dela Cruz, Ana" autocomplete="off">
+    <label for="mo-role">Role</label><select id="mo-role"><option value="Officer">Officer: also counts as cleared for duty (TWG)</option><option value="Honorary Member">Honorary Member: helps with the apps only</option></select>
+    <label class="check"><input type="checkbox" id="mo-active"${!o || o.active ? ' checked' : ''}${me ? ' disabled' : ''}> <span><b>Active:</b> can sign in to the scanner and this dashboard</span></label>
+    <label class="check"><input type="checkbox" id="mo-approve"${o && o.approve ? ' checked' : ''}> <span><b>Can approve waivers</b></span></label>
+    <label class="check"><input type="checkbox" id="mo-manage"${o && o.manage ? ' checked' : ''}${me ? ' disabled' : ''}> <span><b>Can Manage:</b> can change officers, waivers, corrections and Spare ID cards here</span></label>
+    ${me ? '<p class="muted" style="font-size:12px">You can\'t switch off your own access. Another manager can.</p>' : ''}
+    <p class="err hidden" id="mg-err"></p><div class="actions"><button class="dark" id="mo-ok">Next</button><button id="mo-x">Back</button></div>`, true);
+  $('mo-role').value = o ? o.role : 'Officer';
+  $('mo-x').onclick = () => mgShow();
+  $('mo-ok').onclick = () => {
+    const err = (m) => { $('mg-err').textContent = m; $('mg-err').classList.remove('hidden'); };
+    const n = { email: o ? o.email : $('mo-email').value.trim().toLowerCase(), name: $('mo-name').value.replace(/\s+/g, ' ').trim(), role: $('mo-role').value,
+      active: $('mo-active').checked, approve: $('mo-approve').checked, manage: $('mo-manage').checked };
+    if (!/^[a-z0-9][^\s@,;<>]*@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(n.email)) return err('Type a complete email address.');
+    if (!o && mg.officers.some(x => x.email === n.email)) return err('This email is already in the list. Go back and press Change beside that person.');
+    if (!n.name) return err('Type the name.');
+    if (n.manage && !n.active) return err('Can Manage works only for an Active person.');
+    const was = o || { name: '', role: '', active: false, approve: false, manage: false };
+    const rows = [['Email', o ? o.email : '', n.email], ['Name', was.name, n.name], ['Role', was.role, n.role], ['Active', o ? mgYes(was.active) : '', mgYes(n.active)],
+      ['Can approve waivers', o ? mgYes(was.approve) : '', mgYes(n.approve)], ['Can Manage', o ? mgYes(was.manage) : '', mgYes(n.manage)]].filter(r => r[1] !== r[2]);
+    if (!rows.length) return err('Nothing is changed yet.');
+    const notes = [];
+    if (n.active && !was.active) notes.push('An Active person can see volunteers\' health details and emergency contacts.');
+    if (n.active && n.role === 'Officer' && !(was.active && was.role === 'Officer')) notes.push('An Active Officer also counts as cleared for duty (TWG).');
+    if (o && was.active && !n.active) notes.push('This person is locked out of the scanner and the dashboard at once, and the copy on their phone is erased the next time it has internet.');
+    if (n.manage && !was.manage) notes.push('This person will be able to add and switch off officers, and open volunteers\' health details here.');
+    mgConfirm(o ? 'Save these changes?' : 'Add this officer?', rows, notes, 'Save', 'manageOfficer', Object.assign({ isNew: !o, was: o || undefined }, n), () => mgOfficerBack(o, n));
+  };
+}
+/** Back from the check: the form again, with what was typed. */
+function mgOfficerBack(o, n) {
+  mgOfficer(o);
+  if (!o) $('mo-email').value = n.email;
+  $('mo-name').value = n.name; $('mo-role').value = n.role; $('mo-active').checked = n.active; $('mo-approve').checked = n.approve; $('mo-manage').checked = n.manage;
+}
+
+const mgTake = (r) => { ['me', 'people', 'officers', 'waivers', 'approvers', 'reasons', 'spare', 'log'].forEach(k => { if (r[k] !== undefined) mg[k] = r[k]; }); };
+/** After a waiver or a correction: the tracker works out the volunteer list again, so it counts now and not at the next hour. */
+async function mgRefresh(msg, who) {
+  openSheet(`<h2>Saved</h2><p>${esc(msg)}</p><p class="muted" id="mg-wait">Updating the volunteer list. This takes about a minute; please keep this open…</p>`, true);
+  working = true;
+  let note = 'The volunteer list follows at the next hourly refresh.', w = [];
+  try {
+    const r = await mgCall('manageRefresh', {}, null, 180000);
+    working = false;
+    if (!mg) return;
+    mgTake(r);
+    if (r.refreshed) {
+      const p = who && mg.people.find(x => x[0].toLowerCase() === who);
+      note = p ? p[1] + ' is now: ' + (p[3] || 'no clearance') + (p[4] ? ' (' + p[4] + ')' : '') + '.' : 'The volunteer list is up to date.';
+      if (p && /^Cleared/.test(p[3]) && !p[2]) w = ['This person has no ID yet. Give them a Spare ID card to time in.'];
+    }
+  } catch (e) { working = false; if (e.code === 'NOT_MANAGER') { mgClose(); toast(e.message); return; } }
+  if (!mg) return;
+  mgShow(msg + ' ' + note, w);
+  refresh(true);
+}
+
+/** A search box that lists people as you type. mgFind(fn) wires it: fn gets the person picked. */
+const mgFinder = () => `<label for="mp-q">Volunteer *</label><input id="mp-q" placeholder="Type a name or ID" autocomplete="off"><div class="pick hidden" id="mp-l" style="max-height:34vh"></div>`;
+function mgFind(fn) {
+  $('mp-q').oninput = () => {
+    const words = $('mp-q').value.trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
+    const hits = words.join('').length < 2 ? [] : mg.people.filter(p => { const t = (p[1] + ' ' + p[2]).toLowerCase(); return words.every(w => t.includes(w)); });
+    $('mp-l').classList.toggle('hidden', words.join('').length < 2);
+    $('mp-l').innerHTML = hits.slice(0, 12).map(p => `<div class="row"><span class="nm"><b>${esc(p[1])}</b><br><small class="muted">${esc(p[2] || 'No ID yet')} · ${esc(p[3])}${p[4] ? ' (' + esc(p[4]) + ')' : ''}</small></span><span class="btns"><button data-k="${esc(p[0])}">Choose</button></span></div>`).join('')
+      + (hits.length > 12 ? `<p class="muted" style="padding:6px">${hits.length - 12} more. Type more of the name.</p>` : hits.length ? '' : '<p class="muted" style="padding:6px">Nobody found. Walk-ins are not in this list.</p>');
+    $('mp-l').querySelectorAll('[data-k]').forEach(b => b.onclick = () => fn(mg.people.find(p => p[0] === b.dataset.k)));
+  };
+  $('mp-q').focus();
+}
+const mgErr = (t) => { $('mg-err').textContent = t; $('mg-err').classList.remove('hidden'); };
+
+/** Add a waiver: pick the person first, then the reason and who approved it. */
+function mgWaiver(p, typed) {
+  const f = typed || { reason: '', other: '', by: '' };
+  if (!p) {
+    openSheet(`<h2>Add a waiver</h2>${mgFinder()}<div class="actions"><button id="mw-x">Back</button></div>`, true);
+    $('mw-x').onclick = () => mgShow();
+    mgFind((q) => mgWaiver(q));
+    return;
+  }
+  openSheet(`<h2>Waiver for ${esc(p[1])}</h2><p class="muted" style="margin:0">${esc(p[3])}${p[4] ? ' (' + esc(p[4]) + ')' : ''}</p>
+    ${/^Cleared/.test(p[3]) ? '<p class="err">This person is already cleared, so a waiver is not needed.</p>' : ''}
+    ${/uniform/i.test(p[4]) ? '<p class="err">This person has no uniform on record. A waiver alone does not clear them.</p>' : ''}
+    <label for="mw-r">Reason *</label><select id="mw-r"><option value="">Choose…</option>${mg.reasons.map(x => `<option${x === f.reason ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>
+    <div id="mw-ob"><label for="mw-o">Other reason *</label><input id="mw-o" maxlength="120" value="${esc(f.other)}" autocomplete="off"></div>
+    <label for="mw-b">Approved by *</label><select id="mw-b"><option value="">Choose…</option>${mg.approvers.map(x => `<option${x === f.by ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>
+    ${mg.approvers.length ? '' : '<p class="err">Nobody may approve waivers yet. Tick Can approve waivers for an officer first.</p>'}
+    <p class="err hidden" id="mg-err"></p><div class="actions"><button class="dark" id="mw-ok">Next</button><button id="mw-x">Back</button></div>`, true);
+  const other = () => $('mw-ob').classList.toggle('hidden', !/^Other/.test($('mw-r').value));
+  $('mw-r').onchange = other; other();
+  $('mw-x').onclick = () => mgWaiver(null);
+  $('mw-ok').onclick = () => {
+    const n = { reason: $('mw-r').value, other: /^Other/.test($('mw-r').value) ? $('mw-o').value.replace(/\s+/g, ' ').trim() : '', by: $('mw-b').value };
+    if (!n.reason) return mgErr('Choose the reason.');
+    if (/^Other/.test(n.reason) && !n.other) return mgErr('Write the other reason in a few words.');
+    if (!n.by) return mgErr('Choose who approved it.');
+    mgConfirm('Add this waiver?', [['Volunteer', '', p[1]], ['Reason', '', n.other || n.reason], ['Approved by', '', n.by]], ['Save this only if ' + n.by + ' really approved it. Your name is kept with the change.'],
+      'Save', 'manageWaiver', Object.assign({ key: p[0] }, n), () => mgWaiver(p, n), p[0].toLowerCase());
+  };
+}
+
+/** One person's details, with Correct beside each. Health details stay hidden until opened, and each opening is recorded. */
+async function mgDetails(p, health) {
+  openSheet(`<h2>${esc(p[1])}</h2><p class="muted">Loading…</p>`, true);
+  let v;
+  try { v = await mgCall('manageLook', { key: p[0], health: !!health }); }
+  catch (e) { if (e.code === 'MANAGE_SIGN_IN') { mgSignIn('Sign in again to go on.'); return; } if (e.code === 'NOT_MANAGER') { mgClose(); toast(e.message); return; } mgShow('', [e.message]); return; }
+  if (!mg) return;
+  const fields = Object.keys(v.values), show = (f) => v.values[f] === '' ? '(blank)' : f === 'Date of Birth' ? mgDay(v.values[f]) : v.values[f];
+  openSheet(`<h2>${esc(p[1])}</h2><p class="muted" style="margin:0">${esc(p[2] || 'No ID yet')} · ${esc(p[3])}</p>${health ? '<p class="err">Health details. Opening them was recorded with your name.</p>' : ''}
+    <div class="pick plist" style="max-height:54vh">${fields.map((f, i) => `<div class="row"><span class="nm"><small class="muted">${esc(f)}</small><br>${esc(show(f))}</span><span class="btns"><button data-f="${i}">Correct</button></span></div>`).join('')}</div>
+    <div class="actions">${health ? '<button id="md-back">Other details</button>' : '<button id="md-h">Health details…</button>'}<button id="md-x">Back</button></div>`, true);
+  $('md-x').onclick = () => mgShow();
+  if (health) $('md-back').onclick = () => mgDetails(p); else $('md-h').onclick = () => {
+    openSheet(`<h2>Open health details?</h2><p>This shows the allergies, medication and conditions of ${esc(p[1])}. It is recorded that you opened them.</p><div class="actions"><button class="dark" id="mh-ok">Open</button><button id="mh-x">Back</button></div>`, true);
+    $('mh-ok').onclick = () => mgDetails(p, true); $('mh-x').onclick = () => mgDetails(p);
+  };
+  $('sheet').querySelectorAll('[data-f]').forEach(b => b.onclick = () => mgCorrect(p, fields[+b.dataset.f], v, health));
+}
+const MG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function mgCorrect(p, f, v, health, typed) {
+  const now = v.values[f], val = typed === undefined ? now : typed, list = v.choices[f], date = f === 'Date of Birth', phone = /Phone$/.test(f);
+  const [y, m, d] = date && val ? val.split('-').map(Number) : [0, 0, 0], opt = (n, l, s) => `<option value="${n}"${n === s ? ' selected' : ''}>${l}</option>`, y1 = new Date().getFullYear();
+  const input = date ? `<div style="display:flex;gap:10px"><select id="mc-d" aria-label="Day" style="flex:1">${opt(0, 'Day', d)}${Array.from({ length: 31 }, (_, i) => opt(i + 1, i + 1, d)).join('')}</select>
+      <select id="mc-m" aria-label="Month" style="flex:2">${opt(0, 'Month', m)}${MG_MONTHS.map((n, i) => opt(i + 1, n, m)).join('')}</select><select id="mc-y" aria-label="Year" style="flex:1">${opt(0, 'Year', y)}${Array.from({ length: 90 }, (_, i) => opt(y1 - 5 - i, y1 - 5 - i, y)).join('')}</select></div>`
+    : list ? `<select id="mc-v"><option value="">Choose…</option>${list.map(x => `<option${x === val ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`
+      : `<input id="mc-v" maxlength="160" value="${esc(val)}" ${phone ? 'inputmode="tel" placeholder="e.g. 09171234567"' : ''} autocomplete="off">`;
+  openSheet(`<h2>Correct ${esc(f)}</h2><p class="muted" style="margin:0">${esc(p[1])}. Now: ${esc(now === '' ? '(blank)' : date ? mgDay(now) : now)}</p><label${date ? '' : ' for="mc-v"'}>Right value *</label>${input}
+    ${health ? '<p class="muted" style="font-size:12px">If there is nothing to list, type None.</p>' : ''}<p class="err hidden" id="mg-err"></p><div class="actions"><button class="dark" id="mc-ok">Next</button><button id="mc-x">Back</button></div>`, true);
+  $('mc-x').onclick = () => mgDetails(p, health);
+  $('mc-ok').onclick = () => {
+    let n;
+    if (date) {
+      n = $('mc-y').value + '-' + $('mc-m').value.padStart(2, '0') + '-' + $('mc-d').value.padStart(2, '0');
+      const t = new Date(n + 'T00:00:00Z');
+      if (isNaN(t) || t.toISOString().slice(0, 10) !== n) return mgErr('Pick the day, month and year.');
+    } else n = $('mc-v').value.replace(/\s+/g, ' ').trim();
+    if (phone) n = n.replace(/[\s()-]/g, '').replace(/^\+?63(?=9\d{9}$)/, '0');
+    if (!n) return mgErr(list ? 'Choose from the list.' : 'Type the right value.');
+    if (phone && !/^0\d{9,10}$/.test(n)) return mgErr('Type the phone number with numbers only, starting with 0. For example 09171234567.');
+    if (n === now) return mgErr('Nothing is changed yet.');
+    const notes = [];
+    if (f === 'Category' && n === 'Doctor') notes.push('A Doctor is cleared for duty without the training or a uniform.');
+    if (f === 'Uniform') notes.push('The uniform counts for being cleared. Save this only if you have checked it.');
+    if (f === 'Date of Birth') notes.push('This decides whether the person counts as a minor.');
+    mgConfirm('Save this correction?', [[f, now, n]], notes, 'Save', 'manageCorrect', { key: p[0], field: f, was: now, value: n }, () => mgCorrect(p, f, v, health, n), p[0].toLowerCase());
+  };
+}
+/** Closes by itself when the 15 minutes are over, so the shared laptop is not left open. */
+setInterval(() => { if (mg && !working && Date.now() > mg.exp) mgSignIn('Your 15 minutes are over, so Manage closed itself. Sign in again to go on.'); }, 5000);
+if (!TV) $('m-manage').onclick = () => { $('menu').classList.add('hidden'); manageSheet(); };
+// ======================= end v0.9 =======================
+
 function render() {
   rebuild();
   renderHeader();
@@ -3510,6 +3804,7 @@ function loadGIS() {
   return gisReady;
 }
 function onCredential(resp) {
+  if (mgCredential) { mgCredential(resp.credential); return; }        // v0.9: Manage's own sign-in
   try {
     const part = resp.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     const p = JSON.parse(decodeURIComponent(escape(atob(part + '==='.slice((part.length + 3) % 4)))));
@@ -3689,6 +3984,8 @@ function guide() {
     once a minute (the amber pill at the top says when; click it to <b>Send now</b>), and each action keeps the time you did it.
     With no internet it simply waits. Same as yesterday, Places… and saving pins need internet.
     Anything refused later is listed under Menu > Problems.</p>
+    <p><b>Manage…</b> (Menu, needs internet): people with <b>Can Manage</b> add officers or switch them on or off, add or withdraw a waiver, correct a volunteer's details and set how many Spare ID cards are in hand.
+    It asks for a new Google sign-in each time and closes after 15 minutes. Old and new values are shown before saving. <b>Changes</b> lists who changed what, with <b>Undo</b>.</p>
     <p><b>TV view</b>: opens a second window for the TV. It starts the same as this screen (map position, labels, legend,
     filter, markups), then keeps its own settings: move the mouse onto the TV's top bar for its control strip (zoom, Recenter, Labels,
     Legend, Markups, Hide everything, filter). Clicking a pin, a place or an alert on the TV opens a read-only card with the names and roles of
