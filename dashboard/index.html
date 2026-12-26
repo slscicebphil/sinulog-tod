@@ -490,6 +490,7 @@
   <button id="m-same">Same as yesterday (place statuses)</button>
   <button id="m-cards">Spare ID cards…</button>
   <button id="m-manage">Manage…</button>
+  <button id="m-pass">One-day laptop pass…</button>
   <button id="m-problems">Problems</button>
   <button id="m-guide">How this works</button>
   <button id="m-signout">Sign out</button>
@@ -588,7 +589,7 @@ const CONFIG = {
   WEB_APP: 'https://script.google.com/macros/s/AKfycbyYD7UyaVeV6Km1BFu1POt8jVd4TJpRorzKcqAxwfVU3-_SEsuazD58SCJErMBPUfAVMg/exec',
   CLIENT_ID: '555116379546-kisdasve1n194vkejhlfo8dobt02fq09.apps.googleusercontent.com'
 };
-const APP_VERSION = '0.11';
+const APP_VERSION = '0.12';
 const TEST = /[?&]test\b/.test(location.search) || /\/test\//.test(location.pathname);
 const TV = /[?&]tv\b/.test(location.search);
 const API_URL = TEST ? CONFIG.WEB_APP_TEST : CONFIG.WEB_APP;
@@ -612,7 +613,12 @@ let links = store.get('links', []), problems = store.get('problems', []);
  *  call back, status...) which are sent one by one, in order. */
 function fixQueue() { ['views', 'scans', 'walkins', 'updates', 'links', 'ops'].forEach(k => { if (!Array.isArray(queue[k])) queue[k] = []; }); }
 fixQueue();
-const saveQueue = () => { store.set('queue', queue); if (typeof broadcast === 'function') broadcast(); };
+const saveQueue = () => { tagQueue(); store.set('queue', queue); if (typeof broadcast === 'function') broadcast(); };
+/** v0.12: who has this laptop: { kind: 'officer' | 'pass', email, id, name, ends }. The tracker decides; this only shows the right screen. */
+let who = store.get('who', null);
+const isPass = () => !!who && who.kind === 'pass';
+/** What a person with the one-day pass did carries their email, so it keeps their name if an officer has to send it later. */
+function tagQueue() { if (isPass()) ['scans', 'walkins', 'updates', 'links', 'ops'].forEach(k => queue[k].forEach(x => { if (!x.by) x.by = who.email; })); }
 const pendingCount = () => ['views', 'scans', 'walkins', 'updates', 'links', 'ops'].reduce((n, k) => n + queue[k].length, 0);
 let ui = store.get('ui', { filter: 'all', layout: '' });
 /**
@@ -1462,7 +1468,7 @@ function personCard(id) {
     <div>${p.minor === 'Yes' ? '<span class="tag minor">Minor</span>' : ''}</div>
     <div id="pc-sens"></div>
     <div class="btns" id="pc-acts"></div>
-    <div class="actions"><button id="pc-show">Show more details</button><button class="dark" id="pc-x">Close</button></div>`);
+    <div class="actions">${isPass() ? '' : '<button id="pc-show">Show more details</button>'}<button class="dark" id="pc-x">Close</button></div>`);
   $('pc-x').onclick = closeSheet;
   const acts = [];
   const st = q ? q.state : '';
@@ -1481,7 +1487,7 @@ function personCard(id) {
   if (p.walkin) acts.push(['Update details', () => updateForm(id)]);
   $('pc-acts').innerHTML = acts.map((a, i) => `<button data-i="${i}"${i === 0 && !/Time out|Update/.test(a[0]) ? ' class="dark"' : ''}>${esc(a[0])}</button>`).join('');
   $('pc-acts').querySelectorAll('[data-i]').forEach(b => b.onclick = acts[+b.dataset.i][1]);
-  $('pc-show').onclick = () => {
+  if ($('pc-show')) $('pc-show').onclick = () => {
     $('pc-sens').innerHTML = `<div class="note warn">Sensitive details (health and emergency contact) will be shown, and this view is recorded in the tracker. Make sure this screen is not on the TV or seen by others.
       <div class="btns"><button class="dark" id="pc-yes">Show them</button><button id="pc-no">Cancel</button></div></div>`;
     $('pc-no').onclick = () => { $('pc-sens').innerHTML = ''; };
@@ -1565,6 +1571,7 @@ function saveDraft() { store.set('draft', { date: todayYmd(), pins: edit.pins, m
 function markDirty() { edit.dirty = true; saveDraft(); render(); }
 
 function enterEdit() {
+  if (noPass()) return;
   if (TV || edit || !data) return;
   const fromPins = (pins) => (pins || []).map(p => ({ code: String(p.code).toUpperCase(), x: +p.x, y: +p.y, level: p.level || 'Ground', chairs: p.chairs, beds: p.beds }))
     .filter(p => !isNaN(p.x) && !isNaN(p.y));
@@ -2610,10 +2617,10 @@ function walkinForm(doctor, done) {
     <label>Mobile number *</label><input id="w-mob" inputmode="tel" placeholder="09XXXXXXXXX">
     <label class="check"><input type="checkbox" id="w-u18"> Under 18</label>
     ${hasSex() ? '<label>Sex (optional)</label><select id="w-sex"><option value="">Not given</option><option>Male</option><option>Female</option></select>' : ''}
-    <label>Allergies (optional)</label><input id="w-all">
+    ${isPass() ? PASS_FORM : `<label>Allergies (optional)</label><input id="w-all">
     <label>Conditions or limitations (optional)</label><input id="w-cond">
     <label>Emergency contact name (optional)</label><input id="w-en">
-    <label>Emergency contact number (optional)</label><input id="w-ep" inputmode="tel">
+    <label>Emergency contact number (optional)</label><input id="w-ep" inputmode="tel">`}
     ${NOTICE()}
     ${done ? '' : '<label class="check"><input type="checkbox" id="w-in" checked> Time in now</label>'}
     <p class="err hidden" id="w-err"></p>
@@ -2643,8 +2650,9 @@ function walkinForm(doctor, done) {
     const seq = (store.get('seq', 0) || 0) + 1; store.set('seq', seq);
     const id = '@' + dutyYear() + '-W' + dev.code + '-' + String(seq).padStart(3, '0');
     const fields = { 'Family Name': fam, 'First Name': first, 'Type': isDoc ? 'Doctor' : 'Volunteer', 'Category': cat, 'Mobile': mob,
-      'Under 18': $('w-u18').checked ? 'Yes' : 'No', 'Sex': $('w-sex') ? $('w-sex').value : '', 'Allergies': $('w-all').value.trim(), 'Chronic Conditions': $('w-cond').value.trim(),
-      'Emergency Name': $('w-en').value.trim(), 'Emergency Phone': normMobile($('w-ep').value) || $('w-ep').value.trim() };
+      'Under 18': $('w-u18').checked ? 'Yes' : 'No', 'Sex': $('w-sex') ? $('w-sex').value : '' };
+    if (!isPass()) Object.assign(fields, { 'Allergies': $('w-all').value.trim(), 'Chronic Conditions': $('w-cond').value.trim(),
+      'Emergency Name': $('w-en').value.trim(), 'Emergency Phone': normMobile($('w-ep').value) || $('w-ep').value.trim() });
     queue.walkins.push({ id, fields, consent: consentObj(), at: new Date().toISOString() });
     saveQueue(); rebuild();
     finish(id);
@@ -2663,6 +2671,9 @@ function consentAgain(p, done) {
     done();
   };
 }
+/** Never shown to a person with the one-day pass; the tracker leaves them out too, and keeps what is on file. */
+const PASS_HIDDEN = ['Emergency Name', 'Emergency Relationship', 'Emergency Phone', 'Chronic Conditions', 'Physical Disabilities', 'Allergies', 'Medication', 'Notes'];
+const PASS_FORM = '<p class="note" style="font-size:13px">Health details and the emergency contact are not asked here. An officer can add them on their phone.</p>';
 const FULL_FIELDS = [['Family Name', 'text'], ['First Name', 'text'], ['Middle Initial', 'text'], ['Suffix', 'text'], ['Nickname', 'text'],
   ['Type', 'type'], ['Category', 'cat'], ['Mobile', 'tel'], ['Date of Birth', 'date'], ['Under 18', 'yesno'], ['Sex', 'sex'], ['Professional Title', 'text'],
   ['Occupation', 'text'], ['Program', 'text'], ['School', 'text'], ['Address', 'address'], ['City', 'text'], ['Barangay', 'barangay'],
@@ -2680,7 +2691,7 @@ function updateForm(id) {
     if (kind === 'email') return !sumReady() ? '' : `<label>Email (for the certificate)</label><input data-h="${h}" type="email" autocomplete="off" value="${esc(v)}">`;
     return `<label>${h}</label><input data-h="${h}" type="text" ${kind === 'date' ? 'placeholder="YYYY-MM-DD"' : ''} ${kind === 'tel' ? 'inputmode="tel"' : ''} value="${esc(v)}">`;
   };
-  openSheet(`<h2>Update details</h2><p><b>${esc(p.name)}</b></p>${FULL_FIELDS.map(field).join('')}
+  openSheet(`<h2>Update details</h2><p><b>${esc(p.name)}</b></p>${isPass() ? PASS_FORM : ''}${FULL_FIELDS.filter(x => !isPass() || PASS_HIDDEN.indexOf(x[0]) === -1).map(field).join('')}
     <p class="err hidden" id="u-err"></p>
     <div class="actions"><button class="dark" id="u-save">Save changes</button><button id="u-x">Cancel</button></div>`);
   $('u-x').onclick = () => personCard(id);
@@ -3060,7 +3071,7 @@ function baseRolesHtml() {
     }
     return `<div style="margin-top:8px;padding:8px;background:var(--band);border-radius:8px;font-size:13px"><b>${esc(r.name)}</b>${tag}${rows ? '<table class="lineup">' + rows + '</table>' : ' <span class="muted">empty</span>'}<div class="btns">${b.join('')}</div></div>`;
   };
-  return `${baseRoles().map(block).join('')}<div class="btns" style="margin-bottom:12px"><button data-act="manage">Manage roles…</button></div>
+  return `${baseRoles().map(block).join('')}${isPass() ? '' : '<div class="btns" style="margin-bottom:12px"><button data-act="manage">Manage roles…</button></div>'}
     <b style="font-size:13px">Deployable</b>`;
 }
 function wireBaseRoles(box) {
@@ -3088,6 +3099,7 @@ function runSheet(code) {
 }
 /** Add and remove roles (needs internet). Incident Commander always stays. */
 function manageRoles() {
+  if (noPass()) return;
   openSheet(`<h2>Base roles</h2><p class="muted" style="font-size:13px">Saved in the tracker straight away (needs internet). A removed role keeps its history; add the same name to bring it back.</p>
     <div class="pick plist">${baseRoles().map(r => `<div class="row"><span class="nm"><b>${esc(r.name)}</b> <small class="muted">${r.kind === 'One Person' ? 'one person' : r.kind === 'Team' ? 'Team Leader and members, at least ' + r.min : 'runner, at least ' + r.min}</small></span><span class="btns">${r.code === 'IC' ? '<small class="muted">always kept</small>' : `<button data-rmr="${esc(r.code)}">Remove</button>`}</span></div>`).join('')}</div>
     <h3 style="margin-top:12px">Add a role</h3>
@@ -3144,7 +3156,7 @@ async function sendRecords(held) {
   const scansNow = () => queue.scans.filter(s => !held[s.scanId]);
   for (let round = 0; round < 4 && (queue.walkins.length + queue.updates.length + queue.links.length + queue.views.length + scansNow().length); round++) {
     const take = { walkins: queue.walkins.slice(0, 100), updates: queue.updates.slice(0, 100), links: queue.links.slice(0, 100),
-                   views: queue.views.slice(0, 300), scans: scansNow().slice(0, 300).map(s => ({ scanId: s.scanId, time: s.time, id: s.id, device: s.device, action: s.action, note: s.note })) };
+                   views: queue.views.slice(0, 300), scans: scansNow().slice(0, 300).map(s => ({ scanId: s.scanId, time: s.time, id: s.id, device: s.device, action: s.action, note: s.note, by: s.by })) };
     const res = await call('upload', take);
     const drop = (kind, label, key) => {
       (Array.isArray(res[kind]) ? res[kind] : []).forEach((r, i) => { if (r && r.ok === false) addProblem(label(take[kind][i]), r.error); });
@@ -3168,7 +3180,7 @@ async function sendOps() {
   while (queue.ops.length) {
     const chunk = queue.ops.slice(0, 40);
     chunk.forEach(o => { opsInFlight[o.opId] = true; });
-    const res = await call('batch', { ops: chunk.map(o => ({ opId: o.opId, action: o.action, data: o.data, at: o.at })) }, 120000);
+    const res = await call('batch', { ops: chunk.map(o => ({ opId: o.opId, action: o.action, data: o.data, at: o.at, by: o.by })) }, 120000);
     if (res && res.now) freshNow = res.now;
     const byOp = {}; ((res && res.results) || []).forEach(r => { byOp[r.opId] = r; });
     chunk.forEach(o => { const r = byOp[o.opId]; if (!r) return; if (r.ok) done.push([o, r]); else refused.push([o, r.error]); });
@@ -3529,7 +3541,7 @@ if (!TV) document.addEventListener('click', (e) => { if ($('bellbox') && !e.targ
 // ---- Pins carry over: a new duty day starts with yesterday's pins and markups, saved as today's
 let carrying = false;
 async function carryPins() {
-  if (TV || edit || carrying || !data || !isToday() || !online()) return;
+  if (TV || edit || carrying || !data || !isToday() || !online() || isPass()) return;
   const cur = currentLayout();
   if (!cur || cur.today || store.get('carried', '') === noteDay()) return;
   carrying = true;
@@ -3589,6 +3601,7 @@ let mgSaved = false;      // something was saved, so the Summary loads again whe
 function mgClose() { const again = mgSaved; mg = null; mgCredential = null; mgRun = null; mgSaved = false; closeSheet(); if (again && sum.open) sumLoad(); }
 
 function manageSheet() {
+  if (noPass()) return;
   mgRun = null;
   if (!navigator.onLine) { toast('Manage needs internet.'); return; }
   if (!mgReady()) { toast('Manage needs the newer tracker version (0.21).'); return; }
@@ -3634,7 +3647,7 @@ function mgShow(msg, warnings) {
   if (mg.tab === 'officers') {
     const list = mg.officers.map((o, i) => [o, i]).sort((a, b) => (b[0].active - a[0].active) || a[0].name.localeCompare(b[0].name));
     body = `<div class="btns"><button class="dark" id="mg-add">+ Add an officer</button></div><div class="pick plist">${list.map(([o, i]) =>
-      `<div class="row"${o.active ? '' : ' style="opacity:.65"'}><span class="nm"><b>${esc(o.name || o.email)}</b>${o.email === mg.me ? tag('You') : ''}${o.role === 'Honorary Member' ? tag('Honorary Member') : ''}${o.active ? '' : tag('Off', true)}${o.manage ? tag('Can Manage') : ''}${o.approve ? tag('Approves waivers') : ''}<br><small class="muted" style="text-align:left">${esc(o.email)}</small></span><span class="btns"><button data-i="${i}">Change</button></span></div>`).join('')}</div>`;
+      `<div class="row"${o.active ? '' : ' style="opacity:.65"'}><span class="nm"><b>${esc(o.name || o.email)}</b>${o.email === mg.me ? tag('You') : ''}${o.role === 'Honorary Member' ? tag('Honorary Member') : ''}${o.active ? '' : tag('Off', true)}${o.manage ? tag('Can Manage') : ''}${o.give ? tag('Can give the pass') : ''}${o.approve ? tag('Approves waivers') : ''}<br><small class="muted" style="text-align:left">${esc(o.email)}</small></span><span class="btns"><button data-i="${i}">Change</button></span></div>`).join('')}</div>`;
   } else if (mg.tab === 'waivers') {
     body = `<p class="muted" style="font-size:13px;margin:10px 0 0">A waiver lets someone serve without the training. They still need a uniform.</p><div class="btns"><button class="dark" id="mg-add">+ Add a waiver</button></div>
       ${mg.waivers.length ? `<div class="pick plist">${mg.waivers.map((w, i) => `<div class="row"${w.withdrawn ? ' style="opacity:.65"' : ''}><span class="nm"><b>${esc(w.name || w.key)}</b>${w.withdrawn ? tag('Withdrawn', true) : w.result && w.result !== 'Valid' && w.result !== 'Withdrawn' ? tag(w.result, true) : ''}
@@ -3725,7 +3738,8 @@ function mgOfficer(o) {
     <label class="check"><input type="checkbox" id="mo-active"${!o || o.active ? ' checked' : ''}${me ? ' disabled' : ''}> <span><b>Active:</b> can sign in to the scanner and this dashboard</span></label>
     <label class="check"><input type="checkbox" id="mo-approve"${o && o.approve ? ' checked' : ''}> <span><b>Can approve waivers</b></span></label>
     <label class="check"><input type="checkbox" id="mo-manage"${o && o.manage ? ' checked' : ''}${me ? ' disabled' : ''}> <span><b>Can Manage:</b> can change officers, waivers, corrections, Spare ID cards and the main Incident Commander here</span></label>
-    ${me ? '<p class="muted" style="font-size:12px">You can\'t switch off your own access. Another manager can.</p>' : ''}
+    ${mg.officers.some(x => x.give !== undefined) ? `<label class="check"><input type="checkbox" id="mo-give"${o && o.give ? ' checked' : ''}${me ? ' disabled' : ''}> <span><b>Can Give Pass:</b> can lend the Base laptop to someone for one day (Menu > One-day laptop pass…)</span></label>` : ''}
+    ${me ? '<p class="muted" style="font-size:12px">You can\'t change your own Active, Can Manage or Can Give Pass. Another manager can.</p>' : ''}
     <p class="err hidden" id="mg-err"></p><div class="actions"><button class="dark" id="mo-ok">Next</button><button id="mo-x">Back</button></div>`, true);
   $('mo-role').value = o ? o.role : 'Officer';
   $('mo-x').onclick = () => mgShow();
@@ -3733,13 +3747,15 @@ function mgOfficer(o) {
     const err = (m) => { $('mg-err').textContent = m; $('mg-err').classList.remove('hidden'); };
     const n = { email: o ? o.email : $('mo-email').value.trim().toLowerCase(), name: $('mo-name').value.replace(/\s+/g, ' ').trim(), role: $('mo-role').value,
       active: $('mo-active').checked, approve: $('mo-approve').checked, manage: $('mo-manage').checked };
+    if ($('mo-give')) n.give = $('mo-give').checked;
     if (!/^[a-z0-9][^\s@,;<>]*@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(n.email)) return err('Type a complete email address.');
     if (!o && mg.officers.some(x => x.email === n.email)) return err('This email is already in the list. Go back and press Change beside that person.');
     if (!n.name) return err('Type the name.');
     if (n.manage && !n.active) return err('Can Manage works only for an Active person.');
-    const was = o || { name: '', role: '', active: false, approve: false, manage: false };
+    if (n.give && !n.active) return err('Can Give Pass works only for an Active person.');
+    const was = o || { name: '', role: '', active: false, approve: false, manage: false, give: false };
     const rows = [['Email', o ? o.email : '', n.email], ['Name', was.name, n.name], ['Role', was.role, n.role], ['Active', o ? mgYes(was.active) : '', mgYes(n.active)],
-      ['Can approve waivers', o ? mgYes(was.approve) : '', mgYes(n.approve)], ['Can Manage', o ? mgYes(was.manage) : '', mgYes(n.manage)]].filter(r => r[1] !== r[2]);
+      ['Can approve waivers', o ? mgYes(was.approve) : '', mgYes(n.approve)], ['Can Manage', o ? mgYes(was.manage) : '', mgYes(n.manage)]].concat(n.give === undefined ? [] : [['Can Give Pass', o ? mgYes(was.give) : '', mgYes(n.give)]]).filter(r => r[1] !== r[2]);
     if (!rows.length) return err('Nothing is changed yet.');
     const notes = [];
     if (n.active && !was.active) notes.push('An Active person can see volunteers\' health details and emergency contacts.');
@@ -3753,7 +3769,7 @@ function mgOfficer(o) {
 function mgOfficerBack(o, n) {
   mgOfficer(o);
   if (!o) $('mo-email').value = n.email;
-  $('mo-name').value = n.name; $('mo-role').value = n.role; $('mo-active').checked = n.active; $('mo-approve').checked = n.approve; $('mo-manage').checked = n.manage;
+  $('mo-name').value = n.name; $('mo-role').value = n.role; $('mo-active').checked = n.active; $('mo-approve').checked = n.approve; $('mo-manage').checked = n.manage; if ($('mo-give')) $('mo-give').checked = !!n.give;
 }
 
 const mgTake = (r) => { ['me', 'people', 'officers', 'waivers', 'approvers', 'reasons', 'spare', 'mainIc', 'log'].forEach(k => { if (r[k] !== undefined) mg[k] = r[k]; }); };
@@ -3966,6 +3982,7 @@ const sumReady = () => { const v = String((data && data.version) || '0').split('
 const SUM_WHERE = [['app', 'You can fix these here'], ['masterlist', 'Fix these in the masterlist'], ['person', 'Ask these people'], ['maintainer', 'For the maintainer'], ['none', 'Nothing to do']];
 function showSum(open) {
   if (!open && !sum.open) return;
+  if (open && noPass()) return;
   if (open && edit) { toast('Finish Edit Mode first (Save and lock, or leave it).'); return; }
   if (open) { if (vols.open) showVols(false); if (!sum.data) sum.data = store.get('summary', null); }
   sum.open = open;
@@ -4058,6 +4075,259 @@ if (!TV) {
   $('sum-r').onclick = () => sumLoad();
 }
 // ======================= end v0.11 =======================
+// ======================= v0.12: the one-day laptop pass (asked for by Fritz, 26 Dec 2026; needs back end v0.25) =======================
+// Someone who is not in the Officers list runs this laptop for one day. The tracker decides what they may see and do (Pass.gs); this part
+// hides what they can't use, offers the laptop to an officer who times in, and changes hands safely:
+//  - the new person's sign-in must succeed before anything changes;
+//  - what waits to be sent is sent first; if that fails, everything stays as it is;
+//  - then the last person's copy is erased, before the new person's data loads.
+let hands = 0;            // goes up each time the laptop changes hands, so a late answer for the last person is thrown away
+let switching = false;    // true while it changes hands: nothing else talks to the tracker
+let over = store.get('passOver', null);   // { email, name } after a pass ended, until an officer has signed in
+let lp = null;            // { pass, exp, me, now, people } while "One-day laptop pass" is open
+const passReady = () => { const v = String((data && data.version) || '0').split('.').map(Number); return v[0] > 0 || (v[1] || 0) >= 25; };
+function noPass() { if (!isPass()) return false; toast('Only an officer can do this. The laptop pass doesn\'t include it.'); return true; }
+const records = (n) => n + (n === 1 ? ' record' : ' records');
+
+/** After each answer: who the tracker says has this laptop. */
+function keepWho(res, boot) {
+  if (res.pass) {
+    if (!isPass()) { store.del('summary'); sum.data = null; }
+    who = { kind: 'pass', email: (who && who.email) || data.officer, id: res.pass.id, name: res.pass.name, ends: res.pass.ends };
+    if (boot) who.email = data.officer;
+  } else if (boot) who = { kind: 'officer', email: data.officer };
+  store.set('who', who);
+}
+/** Erases the last person's copy. What still waits to be sent stays, with the settings of this laptop. */
+function eraseCopy() {
+  hands++;
+  ['auth', 'session', 'data', 'draft', 'noteHist', 'summary', 'who'].forEach(store.del);
+  auth = null; session = null; data = null; byId = {}; who = null; noteHist = []; noteAll = null; freshNow = null; settling = {}; lp = null; mg = null; mgRun = null; mgCredential = null;
+  sum.open = false; sum.data = null; $('sum').classList.add('hidden'); $('sum-body').innerHTML = '';
+  edit = null; cards = []; vols.open = false; $('v-q').value = ''; $('v-body').innerHTML = ''; $('hq').value = ''; $('hres').innerHTML = ''; $('q').value = ''; $('results').innerHTML = ''; $('cards').innerHTML = '';
+  closeBell(); if ($('notepop')) $('notepop').innerHTML = ''; hideOffer(); if ($('pass-pill')) $('pass-pill').classList.add('hidden');
+  document.querySelectorAll('.llist').forEach(x => { x.innerHTML = ''; });
+  closeSheet(); broadcast();
+}
+/** The pass is over: the screen closes, the copy is erased, and what waits is kept until an officer signs in. */
+function passOver() {
+  if (TV) return;
+  if (!over) { over = { email: (who && who.email) || '', name: (who && who.name) || '' }; store.set('passOver', over); }
+  tagQueue(); store.set('queue', queue);
+  eraseCopy(); refreshing = false;
+  passGate();
+}
+function passGate() {
+  const n = pendingCount();
+  showGate(n ? 'Your pass has ended' : 'The laptop pass has ended', n ? 'An officer signs in to send ' + records(n) + ' still on this laptop. Nothing is lost.' : 'Everything was sent. An officer can sign in here, or give a new pass.');
+}
+
+/**
+ * Someone signs in. Returns true when this handled it; false = the same person again, or a laptop with nothing on it (the ordinary way).
+ * next: { token, exp, email }.
+ */
+async function otherHands(next) {
+  const last = over ? '' : (who && who.email) || (data && data.officer) || '', n = pendingCount();
+  if (!over && (last === next.email || (!last && !n))) return false;
+  const stay = (t) => { switching = false; signInSays(t); render(); return true; };
+  switching = true; signInSays('Checking your sign-in…', true);
+  for (let i = 0; refreshing && i < 240; i++) await new Promise(d => setTimeout(d, 250));
+  let w;
+  try { w = await call('whoAmI', {}, 40000, { idToken: next.token }); }
+  catch (e) {
+    if (/Unknown request/.test(e.message)) w = { kind: 'officer', email: next.email };        // a tracker before v0.25: officers only
+    else return stay(e.message.replace(/\.?$/, '.') + ' Nothing was changed.');
+  }
+  if (pendingCount()) {
+    if (!over && tokenOk()) {
+      try { await sendAll(); }
+      catch (e) { if (e.code !== 'PASS_ENDED') return stay('Could not send what is waiting (' + e.message + '). Nothing was changed. Try again when there is internet.'); tagQueue(); }
+    }
+    if (pendingCount() && w.kind !== 'officer') return stay('An officer signs in first, to send ' + records(pendingCount()) + ' still on this laptop. Nothing was changed.');
+  }
+  const d = store.get('draft', null);
+  if (!over && d && d.dirty && d.date === todayYmd() && !(await sure('Pin changes are not saved', 'The pin changes made in Edit Mode were not saved to the tracker. If you go on, they are lost.', 'Go on without them'))) return stay('Nothing was changed.');
+  handOver(next);
+  return true;
+}
+/** Sends everything that waits, as the person who has the laptop now. Throws when something is left. */
+async function sendAll() {
+  for (let i = 0; i < 5 && pendingCount(); i++) { if (!navigator.onLine) throw new Error('No internet'); await sendWaiting(); }
+  if (pendingCount()) throw new Error(records(pendingCount()) + ' could not be sent');
+  try { await sendNotes(); } catch (e) { if (e.code) throw e; /* notifications may be lost, records may not */ }
+}
+/** The last person's copy goes, then the new person's data loads. */
+function handOver(next) {
+  eraseCopy();
+  over = null; store.del('passOver');
+  auth = next; store.set('auth', auth);
+  showGate('One moment…', 'Loading the dashboard for ' + next.email + '.', true); $('gate-err').classList.add('hidden');
+  switching = false; lastSend = 0;
+  refresh(true, true);
+}
+/** Shows a message where the person signed in: on the pop-up, or on the sign-in screen. */
+function signInSays(t, busy) {
+  const gate = !$('gate').classList.contains('hidden');
+  if (gate) { $('gate-err').textContent = t; $('gate-err').classList.toggle('hidden', !t); return; }
+  if (busy) { openSheet(`<h2>Sign in</h2><p class="muted">${esc(t)}</p>`, true); return; }
+  openSheet(`<h2>Sign in</h2><p class="err">${esc(t)}</p><div class="actions"><button class="dark" id="ss-ok">OK</button></div>`); $('ss-ok').onclick = closeSheet;
+}
+function sure(title, text, okLabel) {
+  return new Promise(done => {
+    openSheet(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="actions"><button class="dark" id="su-x">Cancel</button><button id="su-ok">${esc(okLabel)}</button></div>`, true);
+    $('su-ok').onclick = () => { closeSheet(); done(true); }; $('su-x').onclick = () => { closeSheet(); done(false); };
+  });
+}
+
+// ---- What the person with the pass sees
+function renderPass() {
+  const p = isPass();
+  $('btn-edit').classList.toggle('hidden', p); $('m-manage').classList.toggle('hidden', p); $('m-pass').classList.toggle('hidden', !passReady());
+  let b = $('pass-pill');
+  if (!b) { b = document.createElement('span'); b.id = 'pass-pill'; b.className = 'pill warn tvhide'; b.dataset.tip = 'One-day laptop pass. An officer can end it, or take over the laptop.'; $('waiting').before(b); }
+  b.classList.toggle('hidden', !p); if (p) b.textContent = who.name + ' · pass until 11:59 PM';
+  renderOffer();
+}
+/** The offer to an officer who has just timed in. It never blocks the screen; each officer is asked once a day. */
+const offersDone = () => { const o = store.get('offers', null); return o && o.day === ymd(Date.now()) ? o.ids : []; };
+function offerDone(id) { store.set('offers', { day: ymd(Date.now()), ids: offersDone().concat([id]) }); hideOffer(); }
+function hideOffer() { const o = $('offer'); if (o) o.remove(); }
+function renderOffer() {
+  const done = offersDone(), o = isPass() && data && isToday() ? (data.offers || []).filter(x => done.indexOf(x.id) === -1)[0] : null;
+  if (!o) { hideOffer(); return; }
+  if ($('offer') && $('offer').dataset.id === o.id) return;
+  hideOffer();
+  const d = document.createElement('div'); d.id = 'offer'; d.dataset.id = o.id; d.setAttribute('role', 'status');
+  d.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:25;max-width:340px;background:#fff;color:#111;border-left:5px solid var(--slate);border-radius:10px;padding:12px 14px;box-shadow:0 8px 26px rgba(0,0,0,.28);font-size:14px';
+  d.innerHTML = `<b>${esc(o.name)}</b>, an officer, has timed in. Take over this laptop?<div class="btns" style="margin-top:8px"><button class="dark" id="of-yes">Take over…</button><button id="of-no">Not now</button></div>`;
+  document.body.appendChild(d);
+  $('of-no').onclick = () => { offerDone(o.id); render(); };
+  $('of-yes').onclick = () => takeOverSheet(o);
+}
+/** The officer signs in with their own account. Until that succeeds and everything is sent, the pass person keeps the laptop. */
+function takeOverSheet(o) {
+  if (!navigator.onLine) { toast('Taking over needs internet.'); return; }
+  openSheet(`<h2>Take over this laptop</h2><p><b>${esc(o.name)}</b>, sign in with your own Google account. You get the Base role <b>Dashboard Manager</b>, and ${esc(who.name)} goes back to At Base.</p>
+    <p class="muted" style="font-size:13px">Nothing changes until your sign-in is accepted.</p><div id="mg-g" style="display:flex;justify-content:center;margin:12px 0"></div><p class="err hidden" id="mg-err"></p>
+    <div class="actions"><button id="to-x">Cancel</button></div>`, true);
+  const stop = () => { mgCredential = null; closeSheet(); };
+  $('to-x').onclick = stop;
+  mgCredential = async (token) => {
+    const mine = mgCredential, open = () => mgCredential === mine && !!$('mg-g');
+    const no = (t) => { switching = false; if (!open()) return; mgErr(t); $('to-x').disabled = false; $('mg-g').innerHTML = ''; showSignInButton($('mg-g')); };
+    $('mg-err').classList.add('hidden'); $('mg-g').innerHTML = '<p class="muted">Checking, then sending what is waiting…</p>'; $('to-x').disabled = true;
+    switching = true;
+    for (let i = 0; refreshing && i < 240; i++) await new Promise(d => setTimeout(d, 250));
+    if (!isPass()) { switching = false; return; }                        // the pass ended meanwhile: that screen is showing
+    try {
+      const w = await call('whoAmI', {}, 40000, { idToken: token });
+      if (w.kind !== 'officer') return no('This account is not in the Officers list. Nothing was changed.');
+      if (pendingCount()) await sendAll();
+      const r = await call('takeOver', { person: o.id }, 60000, { idToken: token });
+      mgCredential = null;
+      handOver({ token, exp: Math.floor(Date.now() / 1000) + 3000, email: w.email });
+      setTimeout(() => { toast(r.message + (r.warnings.length ? ' ' + r.warnings.join(' ') : '')); }, 600);
+    } catch (e) {
+      if (e.code === 'PASS_ENDED') { switching = false; mgCredential = null; passOver(); return; }
+      no(e.message.replace(/\.?$/, '.') + (e.refused ? '' : ' If this goes on, close this box and carry on.'));
+    }
+  };
+  showSignInButton($('mg-g'));
+}
+
+// ---- Giving and ending a pass (Menu). It has its own sign-in, like Manage, because this laptop is shared.
+function passSheet() {
+  if (!navigator.onLine) { toast('The laptop pass needs internet.'); return; }
+  if (!passReady()) { toast('The laptop pass needs the newer tracker version (0.25).'); return; }
+  passSignIn('Let someone who is not an officer run this laptop today. Sign in first, because this laptop is shared.');
+}
+function passClose() { lp = null; mgCredential = null; closeSheet(); }
+function passSignIn(text) {
+  lp = null;
+  openSheet(`<h2>One-day laptop pass</h2><p>${esc(text)}</p><p class="muted" style="font-size:13px">Only the Incident Commander and people with Can Give Pass can open it.</p>
+    <div id="mg-g" style="display:flex;justify-content:center;margin:12px 0"></div><p class="err hidden" id="mg-err"></p><div class="actions"><button id="lp-x">Cancel</button></div>`, true);
+  $('lp-x').onclick = passClose;
+  mgCredential = async (token) => {
+    const mine = mgCredential;
+    $('mg-err').classList.add('hidden'); $('mg-g').innerHTML = '<p class="muted">Opening…</p>';
+    try { const r = await call('passOpen', {}, 40000, { idToken: token }); if (mgCredential !== mine) return; mgCredential = null; lp = r; passShow(); }
+    catch (e) { if (mgCredential !== mine || !$('mg-err')) return; mgErr(e.message); $('mg-g').innerHTML = ''; showSignInButton($('mg-g')); }
+  };
+  showSignInButton($('mg-g'));
+}
+/** A request with the giver's own sign-in. Returns null after showing what went wrong. */
+async function passAsk(action, d, btn) {
+  if (working || !lp) return null;
+  lockUi(true, btn);
+  try { return await call(action, d, 60000, { givePass: lp.pass }); }
+  catch (e) {
+    lockUi(false, btn);
+    if (e.code === 'MANAGE_SIGN_IN') passSignIn('Your 15 minutes are over. Nothing was saved. Sign in again to go on.');
+    else if (e.code === 'NOT_GIVER') { passClose(); toast(e.message); }
+    else if ($('mg-err')) mgErr(e.message);
+    return null;
+  } finally { if (working) lockUi(false, btn); }
+}
+function passShow(msg) {
+  const now = lp.now, box = (h) => openSheet(`<h2>One-day laptop pass</h2>${msg ? `<p id="mg-msg" style="background:#e7f6ee;color:#14532d;padding:8px 10px;border-radius:8px;margin:10px 0 0">${esc(msg)}</p>` : ''}${h}<p class="err hidden" id="mg-err"></p>`, true);
+  if (now) {
+    box(`<p><b>${esc(now.name)}</b> has the pass until <b>11:59 PM</b> today.</p><p class="muted" style="font-size:13px">Signs in with ${esc(now.email)}. Given by ${esc(now.by)} at ${hhmm(now.given)}.</p>
+      <div class="actions">${isPass() && who.id === now.id ? '' : '<button class="dark" id="lp-sign">Sign in as ' + esc(now.name) + '…</button>'}<button id="lp-end">End the pass</button><button id="lp-x">Close</button></div>`);
+    if ($('lp-sign')) $('lp-sign').onclick = () => { passClose(); passHand(now); };
+    $('lp-end').onclick = async (e) => {
+      const b = e.currentTarget;
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Yes, end it now'; return; }
+      if (pendingCount()) { try { await sendAll(); } catch (x) { /* it stays on the laptop, and an officer's sign-in sends it */ } }
+      const r = await passAsk('passEnd', { id: now.passId }, b); if (!r) return;
+      lp.now = r.now; lp.people = r.people; passShow(r.message); refresh(true);
+    };
+  } else {
+    box(`<p>They run this laptop until <b>11:59 PM</b> today. They see <b>no health details</b> and can't open Manage, Edit Mode or the Summary. They get the Base role <b>Dashboard Manager</b>.</p>
+      ${lp.people.length ? `<label for="lp-q">Who? (timed in, not an officer) *</label><input id="lp-q" placeholder="Type a name or ID" autocomplete="off"><div class="pick" id="lp-l" style="max-height:34vh"></div>` : '<p class="err">Nobody can be chosen yet. The person must be timed in first. Officers need no pass: they sign in with their own account.</p>'}
+      <div class="actions"><button id="lp-x">Close</button></div>`);
+    if ($('lp-q')) {
+      $('lp-q').oninput = () => {
+        const w = $('lp-q').value.trim().toLowerCase().split(/[\s,]+/).filter(Boolean), hits = lp.people.filter(p => { const t = (p[0] + ' ' + p[1]).toLowerCase(); return w.every(x => t.includes(x)); });
+        $('lp-l').innerHTML = hits.slice(0, 12).map(p => `<div class="row"><span class="nm"><b>${esc(p[1])}</b><br><small class="muted">${esc(p[0])}</small></span><span class="btns"><button data-k="${esc(p[0])}">Choose</button></span></div>`).join('') +
+          (hits.length > 12 ? `<p class="muted" style="padding:6px">${hits.length - 12} more. Type more of the name.</p>` : hits.length ? '' : '<p class="muted" style="padding:6px">Nobody found. They must be timed in, and officers need no pass.</p>');
+        $('lp-l').querySelectorAll('[data-k]').forEach(b => b.onclick = () => passPick(b.dataset.k, b));
+      };
+      $('lp-q').oninput(); $('lp-q').focus();
+    }
+  }
+  $('lp-x').onclick = passClose;
+}
+async function passPick(id, btn) {
+  if (pendingCount()) { try { btn.textContent = 'Sending…'; await sendWaiting(); } catch (e) { /* the tracker says what it knows */ } btn.textContent = 'Choose'; }
+  const t = await passAsk('passLook', { id }, btn); if (!t) return;
+  const say = t.notes.concat(t.where ? [t.name + ' leaves ' + t.where + '.'] : [], t.holder ? [t.holder + ' goes back to At Base (they have the Dashboard Manager role now).'] : []);
+  openSheet(`<h2>Give the pass to ${esc(t.name)}?</h2>${say.map(x => `<div class="note warn">${esc(x)}</div>`).join('')}
+    <label for="lp-e">The Google email they sign in with *</label><input id="lp-e" type="email" autocomplete="off" value="${esc(t.email)}" placeholder="name@gmail.com">
+    <p class="muted" style="font-size:13px">Ask them to read it out. It must be their own Google account. The pass ends at 11:59 PM today, or earlier when they time out.</p>
+    <p class="err hidden" id="mg-err"></p><div class="actions"><button class="dark" id="lp-ok">Give the pass</button><button id="lp-back">Back</button></div>`, true);
+  $('lp-back').onclick = () => passShow();
+  const opId = 'LP-' + dev.code + '-' + uid();                            // the same for every try, so it is given once
+  $('lp-ok').onclick = async (e) => {
+    const email = $('lp-e').value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email)) return mgErr('Type the complete Google email.');
+    const r = await passAsk('passGive', { id, email, opId, seen: { where: t.where, holder: t.holder } }, e.currentTarget); if (!r) return;
+    lp.now = r.now; lp.people = r.people; passShow(r.message); refresh(true);
+  };
+}
+/** The new person signs in right away, on the ordinary sign-in. */
+function passHand(p) {
+  openSheet(`<h2>${esc(p.name)}, sign in</h2><p>Use <b>${esc(p.email)}</b>. What is waiting is sent first, then the last person's copy is erased from this laptop.</p><div id="gbtn2" style="display:flex;justify-content:center;margin:12px 0"></div><div class="actions"><button id="si-x">Later</button></div>`);
+  $('si-x').onclick = closeSheet;
+  showSignInButton($('gbtn2'));
+}
+if (!TV) {
+  $('m-pass').onclick = () => { $('menu').classList.add('hidden'); passSheet(); };
+  setInterval(() => {
+    if (lp && !working && Date.now() > lp.exp) passSignIn('Your 15 minutes are over. Sign in again to go on.');
+    if (isPass() && Date.now() >= who.ends) passOver();                   // also with no internet
+  }, 5000);
+}
+// ======================= end v0.12 =======================
 if (!TV) $('m-manage').onclick = () => { $('menu').classList.add('hidden'); manageSheet(); };
 // ======================= end v0.9 =======================
 
@@ -4066,7 +4336,7 @@ function render() {
   rebuild();
   renderHeader();
   if (!data) return;
-  if (!TV) { renderCounts(); renderSpareCount(); renderSpareLeft(); renderBell(); renderDayCheck(); renderVols(); $('btn-sum').classList.toggle('hidden', !sumReady()); }
+  if (!TV) { renderCounts(); renderSpareCount(); renderSpareLeft(); renderBell(); renderDayCheck(); renderVols(); $('btn-sum').classList.toggle('hidden', !sumReady() || isPass()); renderPass(); }
   if (!TV) dragRows();
   renderAlerts();
   renderPlaces();
@@ -4090,12 +4360,14 @@ function loadGIS() {
   });
   return gisReady;
 }
-function onCredential(resp) {
+async function onCredential(resp) {
   if (mgCredential) { mgCredential(resp.credential); return; }        // v0.9: Manage's own sign-in
   try {
     const part = resp.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     const p = JSON.parse(decodeURIComponent(escape(atob(part + '==='.slice((part.length + 3) % 4)))));
-    auth = { token: resp.credential, exp: p.exp, email: String(p.email || '').toLowerCase() };
+    const next = { token: resp.credential, exp: p.exp, email: String(p.email || '').toLowerCase() };
+    if (await otherHands(next)) return;                                  // v0.12: someone else signs in on this laptop
+    auth = next;
     store.set('auth', auth);
     closeSheet();
     refresh(true, true);
@@ -4115,17 +4387,18 @@ function askSignIn() {
 }
 
 // ---------------- Talking to the tracker ----------------
-async function call(action, payload, waitMs) {
+async function call(action, payload, waitMs, as) {
   if (!API_URL) throw new Error('The test tracker\'s address is not set yet (CONFIG.WEB_APP_TEST).');
-  const cred = googleOk() ? { idToken: auth.token } : { session: session && session.token };
+  const cred = as || (googleOk() ? { idToken: auth.token } : { session: session && session.token }), hand = hands;
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), waitMs || 30000);
   let j;
   try {
     const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctl.signal,
-      body: JSON.stringify(Object.assign(cred, { action, data: Object.assign({ device: devName() }, payload || {}) })) });
+      body: JSON.stringify(Object.assign(cred, { action, data: Object.assign({ device: devName(), ver: APP_VERSION }, payload || {}) })) });
     j = await r.json();
   } catch (e) { throw new Error(e.name === 'AbortError' ? 'No answer from the tracker after 30 seconds. Try again' : 'Could not reach the tracker'); }
   finally { clearTimeout(timer); }
+  if (hand !== hands) { const e = new Error('The laptop has changed hands'); e.code = 'HANDS'; throw e; }      // an answer for the last person is thrown away
   if (!j.ok) { const e = new Error(j.error || 'The tracker refused the request.'); e.code = j.code; e.refused = true; throw e; }
   if (j.data && j.data.session) { session = j.data.session; store.set('session', session); delete j.data.session; }
   return j.data;
@@ -4145,7 +4418,8 @@ function lateOuts(before, after) {
   });
 }
 async function refresh(manual, first) {
-  if (TV || refreshing) return;
+  if (TV || refreshing || switching) return;
+  if (isPass() && Date.now() >= who.ends) { passOver(); return; }
   if (!navigator.onLine) { if (manual) toast('No internet: showing the last copy.'); render(); return; }
   if (!tokenOk()) { if (data) { lastError = 'Sign in again to keep the dashboard up to date.'; } render(); return; }
   refreshing = true; lastError = ''; renderHeader();
@@ -4163,6 +4437,7 @@ async function refresh(manual, first) {
     const res = !needBoot && freshNow ? freshNow : await call(needBoot ? 'bootstrap' : 'onDuty', {});
     lateOuts((data && data.date === res.date && data.people) || [], res.people || []);
     data = Object.assign(data || {}, res, { fetchedAt: Date.now() }, needBoot ? { bootAt: Date.now(), officer: res.officer || (auth && auth.email) || '' } : {});
+    keepWho(res, needBoot);
     settling = {};   // the tracker's latest answer now shows every action sent before it
     const last = (data.dutyDays || []).filter(d => !d.test).map(d => d.ymd).sort().pop();
     data.lastDutyDay = last || '';
@@ -4172,10 +4447,12 @@ async function refresh(manual, first) {
     if (first || $('app').classList.contains('hidden')) showApp();
     if (manual) toast('Up to date.');
   } catch (e) {
+    if (e.code === 'HANDS') return;
+    if (e.code === 'PASS_ENDED' || (e.code === 'NOT_OFFICER' && (isPass() || over))) { passOver(); return; }      // records that wait are never erased
     if (e.code === 'NOT_OFFICER') { wipe('removed'); return; }
     if (e.code === 'SIGN_IN') { auth = null; session = null; store.del('auth'); store.del('session'); lastError = 'Sign in again to keep the dashboard up to date.'; }
     else lastError = (e.message || 'Could not reach the tracker') + '. Showing the last copy; trying again soon.';
-    if (!data) { $('gate-err').textContent = lastError; $('gate-err').classList.remove('hidden'); }
+    if (!data) { $('gate-err').textContent = lastError; $('gate-err').classList.remove('hidden'); if (!$('gbtn').firstChild) showSignInButton($('gbtn')); }
   } finally {
     refreshing = false; render();
     if (again) { again = false; soon(300); }
@@ -4184,9 +4461,15 @@ async function refresh(manual, first) {
 
 // ---------------- TV view (second screen) ----------------
 const chan = 'BroadcastChannel' in window ? new BroadcastChannel(PREFIX + 'live') : null;
+/** v0.12: when the laptop erases its copy (someone else signs in), the TV stops showing it too, and comes back by itself. */
+function tvFollow() {
+  data = store.get('data', null); queue = store.get('queue', queue); fixQueue();
+  if (!data) { cards = []; byId = {}; showGate('TV view', 'Waiting for the Base laptop to sign in.'); $('gbtn').innerHTML = ''; }
+  else if ($('app').classList.contains('hidden')) showApp(); else render();
+}
 function broadcast() { if (chan) chan.postMessage({ type: 'data', ui }); }
-if (chan) chan.onmessage = (e) => { if (TV && e.data) { data = store.get('data', null); queue = store.get('queue', queue); fixQueue(); render(); } };
-window.addEventListener('storage', (e) => { if (TV && (e.key === PREFIX + 'data' || e.key === PREFIX + 'queue')) { data = store.get('data', null); queue = store.get('queue', queue); fixQueue(); render(); } });
+if (chan) chan.onmessage = (e) => { if (TV && e.data) { tvFollow(); } };
+window.addEventListener('storage', (e) => { if (TV && (e.key === PREFIX + 'data' || e.key === PREFIX + 'queue')) tvFollow(); });
 $('btn-tv').onclick = () => {
   const w = window.open(location.pathname + '?tv' + (TEST ? '&test' : ''), 'tod-tv', 'popup=yes,width=1280,height=720');
   if (!w) toast('Allow pop-ups for this page to open the TV view.');
@@ -4195,7 +4478,8 @@ $('btn-tv').onclick = () => {
 
 // ---------------- Erase ----------------
 function wipe(reason) {
-  ['auth', 'session', 'data', 'queue', 'links', 'problems', 'draft', 'notes', 'noteHist'].forEach(store.del);
+  ['auth', 'session', 'data', 'queue', 'links', 'problems', 'draft', 'notes', 'noteHist', 'who', 'passOver'].forEach(store.del);
+  hands++; who = null; over = null;
   notes = { day: '', items: [] }; noteHist = [];
   store.del('summary'); sum.open = false; sum.data = null; $('sum').classList.add('hidden'); $('sum-body').innerHTML = ''; mgRun = null;
   edit = null; cards = []; vols.open = false; $('v-q').value = ''; $('v-body').innerHTML = '';
@@ -4208,10 +4492,11 @@ function wipe(reason) {
 }
 
 // ---------------- Screens ----------------
-function showGate(title, text) {
+function showGate(title, text, noButton) {
   $('app').classList.add('hidden'); $('gate').classList.remove('hidden');
   $('gate-title').textContent = title; $('gate-text').textContent = text;
-  if (navigator.onLine) showSignInButton($('gbtn')); else $('gbtn').innerHTML = '<p class="err">No internet. Connect to sign in.</p>';
+  if (noButton) $('gbtn').innerHTML = '';
+  else if (navigator.onLine) showSignInButton($('gbtn')); else $('gbtn').innerHTML = '<p class="err">No internet. Connect to sign in.</p>';
   renderHeader();
 }
 function showApp() { $('gate').classList.add('hidden'); $('app').classList.remove('hidden'); render(); }
@@ -4278,6 +4563,9 @@ function guide() {
     <p><b>Manage…</b> (Menu, needs internet): people with <b>Can Manage</b> add officers or switch them on or off, add or withdraw a waiver, correct a volunteer's details set how many Spare ID cards are in hand
     and choose the main Incident Commander by name.
     It asks for a new Google sign-in each time and closes after 15 minutes. Old and new values are shown before saving. <b>Changes</b> lists who changed what, with <b>Undo</b>.</p>
+    <p><b>One-day laptop pass…</b> (Menu, needs internet): lets someone who is not an officer run this laptop for today. Only the Incident Commander and people with <b>Can Give Pass</b> can give it.
+    The person needs an ID, must be timed in, and signs in with their own Google account. They get the Base role <b>Dashboard Manager</b>, see no health details and can't open Manage, Edit Mode or the Summary.
+    The pass ends at 11:59 PM, when they time out, or when an officer ends it or takes over. When an officer times in, a small box offers them the laptop; <b>Not now</b> closes it.</p>
     <p><b>TV view</b>: opens a second window for the TV. It starts the same as this screen (map position, labels, legend,
     filter, markups), then keeps its own settings: move the mouse onto the TV's top bar for its control strip (zoom, Recenter, Labels,
     Legend, Markups, Hide everything, filter). Clicking a pin, a place or an alert on the TV opens a read-only card with the names and roles of
@@ -4373,6 +4661,8 @@ if ('serviceWorker' in navigator && !TV) {
   try { await loadMap(); setupDrop(); } catch (e) { $('map').innerHTML = '<p style="padding:20px">The map file could not be loaded.</p>'; }
   if (data && data.lastDutyDay && ymd(Date.now()) > data.lastDutyDay && Date.now() - new Date(data.lastDutyDay + 'T00:00:00+08:00') > 2 * 86400000) { wipe('ended'); return; }
   if (TV) { if (data) showApp(); else showGate('TV view', 'Open the dashboard on this laptop first, then open the TV view from it.'); $('gbtn').innerHTML = ''; return; }
+  if (over) { passGate(); return; }
+  if (isPass() && Date.now() >= who.ends) { passOver(); return; }
   if (data && data.officer) {
     showApp();
     if (store.get('guideDay', '') !== ymd(Date.now())) guide();
