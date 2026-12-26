@@ -18,6 +18,15 @@
   web app address and the new Google Client ID), then upload this file again. The address is the scanner's address plus
   dashboard/ (https://slscicebphil.github.io/sinulog-tod/dashboard/). TEST COPY: add ?test to the address.
 
+  v0.11 26 Dec 2026  Asked for by Fritz: Email in Corrections and walk-in details; a note at time in when details are missing; Summary
+                     sections in windows that can be minimized into tiles, ordered by season; what changed since the IDs were made.
+  v0.11 26 Dec 2026  The locked map preset "Basilica Station Assignments" (asked for by Fritz): it can be used and copied, never changed;
+                     an edited copy is saved as a new layout. The tracker sends it (Preset.gs, back end v0.23).
+  v0.11 24 Dec 2026  Left column (raised by Fritz's brother): the Time in / out box, the counts and the filters stay in view; At Base and On
+                     standby are two tabs, and only their list scrolls. Names found while typing float over the list, and clicking one always
+                     times the person in (it could open their card when the page had just refreshed).
+                     Summary button (asked for by Fritz; needs back end v0.23): the Summary tab in plain words, and the Check List in groups, each
+                     saying what to do. Fix opens Manage at the right person and goes through the group one by one.
   v0.10 24 Dec 2026  Manage > Incident Commander (asked for by Fritz; needs back end v0.22): the main Incident Commander is picked by name,
                      never by typing an ID. If they are timed in already, it asks whether they get the role now.
   v0.9  24 Dec 2026  Manage (asked for by Fritz; needs back end v0.21): officers, waivers, corrections and Spare ID cards in hand are changed from the Menu, with a new
@@ -179,6 +188,22 @@
   .main.with-banner { height:calc(100vh - 61px - var(--bh, 0px)); }
   .col { background:#fff; padding:12px 14px; overflow:auto; }
   .left { width:320px; border-right:1px solid var(--line); }
+  /* v0.11: the top of the left column stays; only the list of people scrolls. On a very short window the whole column scrolls. */
+  .left { display:flex; flex-direction:column; padding-bottom:0; }
+  .left > * { flex:none; }
+  .left h3 { margin:9px 0 5px; } .left h3:first-child { margin-top:0; }
+  .left .btns { margin-top:7px; } .left #spare-count { margin-top:5px; }
+  .tio-wrap { position:relative; }
+  #tio-res { position:absolute; top:100%; left:0; right:0; z-index:5; background:#fff; border:1px solid var(--line2); border-radius:8px; max-height:300px; overflow:auto; box-shadow:0 8px 24px rgba(0,0,0,.2); padding:0 8px; }
+  #tio-res:empty { display:none; }
+  .left .cards { grid-template-columns:repeat(4,1fr); gap:5px; margin-top:9px; }
+  .left .card { padding:4px 2px 5px; text-align:center; border-radius:7px; }
+  .left .card b { font-size:16px; line-height:1.2; } .left .card span { display:block; font-size:10.5px; line-height:1.15; color:#526075; }
+  .left .chip { padding:3px 9px; margin:0 3px 5px 0; }
+  .ltabs { display:flex; gap:4px; margin:5px -14px 0; padding:0 14px; border-bottom:2px solid var(--slate); }
+  .ltabs button { flex:1; border-radius:8px 8px 0 0; border-bottom:0; padding:7px 4px; font-weight:600; background:var(--band); color:#526075; white-space:nowrap; }
+  .ltabs button.on { background:var(--slate); color:#fff; border-color:var(--slate); }
+  .left .llist { flex:1 1 0; min-height:180px; overflow:auto; margin:0 -14px; padding:2px 14px 10px; }
   .right { width:390px; border-left:1px solid var(--line); }
   h3 { margin:14px 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); }
   h3:first-child { margin-top:0; }
@@ -349,6 +374,36 @@
   .vst.in { background:#d3f0df; color:#14532d; font-weight:600; }
   #vols .tag { font-size:11px; font-weight:600; } #vols .tag.warn, #vols .tag.minor { background:#ffdf9e; }
   #btn-vols.on { background:var(--slate); color:#fff; border-color:var(--slate); }
+  /* Summary (v0.11): slate only, because green, blue and red mean station status */
+  #sum { position:absolute; inset:0; z-index:9; background:#fff; display:flex; flex-direction:column; padding:12px 16px 0; font-size:15px; }
+  #sum .vtop { display:flex; gap:10px; align-items:center; margin-bottom:8px; } #sum .vtop h2 { margin:0; font-size:20px; }
+  #sum .stabs { display:flex; gap:6px; margin-left:10px; } #sum .stabs button.on, #btn-sum.on { background:var(--slate); color:#fff; border-color:var(--slate); }
+  #sum-body { flex:1; overflow:auto; margin:0 -16px; padding:14px 16px 30px; border-top:1px solid var(--line); background:#f8fafc; }
+  #sum-body > * { max-width:1180px; margin-left:auto; margin-right:auto; }
+  .s-status { background:var(--band); border-radius:10px; padding:10px 14px; font-weight:600; margin-bottom:14px; } .s-status.warn { background:var(--amber); color:var(--amberText); }
+  .s-cards { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px; }
+  .s-card { background:#fff; border:1px solid var(--line2); border-left:5px solid var(--slate); border-radius:12px; padding:12px 14px; }
+  .s-card span { display:block; font-weight:600; } .s-card b { font-size:38px; line-height:1.15; color:var(--slate); } .s-card small { font-size:15px; color:#526075; }
+  .s-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start; }
+  .s-box { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 16px; } .s-box h3 { font-size:17px; text-transform:none; letter-spacing:0; color:var(--slate); margin:0; }
+  .s-col { display:grid; gap:14px; align-content:start; min-width:0; }
+  .s-bar-top { display:flex; align-items:center; gap:10px; } .s-bar-top h3 { flex:1; }
+  .s-ico { display:grid; place-items:center; width:32px; height:32px; flex:none; border-radius:9px; background:var(--band); color:var(--slate); }
+  .s-min { width:32px; height:32px; padding:0; border:0; border-radius:9px; background:transparent; position:relative; cursor:pointer; } .s-min:hover { background:var(--band); }
+  .s-min::after { content:''; position:absolute; left:9px; right:9px; bottom:11px; height:2.5px; border-radius:2px; background:var(--slate); }
+  .s-dock { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+  .s-tile { display:flex; align-items:center; gap:9px; padding:6px 14px 6px 7px; border:1px solid var(--line2); border-radius:12px; background:#fff; font-size:14px; font-weight:600; color:var(--slate); cursor:pointer; } .s-tile:hover { background:var(--band); } .s-tile b { font-size:17px; }
+  .s-ch { padding:7px 0; border-top:1px solid var(--line); } .s-ch small { color:#526075; }
+  .s-box p { margin:2px 0 10px; color:#526075; font-size:14px; }
+  .s-row { display:grid; grid-template-columns:minmax(0,1fr) 84px 92px; gap:10px; align-items:center; padding:6px 0; border-top:1px solid var(--line); }
+  .s-row .n { text-align:right; font-variant-numeric:tabular-nums; } .s-row .n b { font-size:17px; } .s-row .n small { color:#526075; }
+  .s-bar { height:9px; border-radius:5px; background:#e2e8f0; overflow:hidden; } .s-bar i { display:block; height:100%; background:var(--slate); border-radius:5px; }
+  #sum details { background:#fff; border:1px solid var(--line); border-radius:10px; margin-bottom:8px; }
+  #sum summary { cursor:pointer; padding:11px 14px; font-weight:600; list-style-position:inside; } #sum summary .cnt { float:right; background:var(--band); border-radius:12px; padding:1px 11px; }
+  #sum .in { padding:0 14px 12px; } #sum .todo { background:var(--band); border-radius:8px; padding:9px 12px; margin:0 0 8px; } #sum .in .btns { margin:0 0 8px; }
+  #sum .in .row { cursor:default; font-size:14px; } #sum .in .row:hover { background:none; } #sum .in .row small { font-size:13px; }
+  #sum h3.sec { font-size:17px; text-transform:none; letter-spacing:0; color:var(--slate); margin-top:20px; margin-bottom:8px; } #sum a.btn { display:inline-block; border:1px solid var(--line2); border-radius:7px; padding:7px 12px; background:#fff; color:var(--slate); text-decoration:none; }
+  @media (max-width:1330px) { header { gap:5px; } header button { padding:6px 7px; } }
   .plist .row { cursor:default; } .plist .row .btns { margin:0; }
   body.tv .tvhide { display:none !important; }
   body:not(.tv) .tvonly { display:none !important; }
@@ -421,6 +476,7 @@
   <span class="pill warn hidden tvhide" id="waiting" style="cursor:pointer" title="Click to send everything waiting now"></span>
   <span class="pill dim tvhide" id="job"></span>
   <button class="tvhide" id="btn-vols" data-tip="Everyone with an ID: filter, sort and search">Volunteers</button>
+  <button class="tvhide hidden" id="btn-sum" data-tip="How many are registered, cleared and trained, and what still needs fixing">Summary</button>
   <button class="tvhide" id="btn-tv">Open TV view</button>
   <button class="tvhide" id="btn-edit" title="Place and move pins on the map">Edit Mode</button>
   <button class="tvhide" id="btn-bell" data-tip="Notifications" aria-label="Notifications" style="position:relative">🔔<span id="bell-n" class="hidden"></span></button>
@@ -458,21 +514,23 @@
     <div id="v-chips"></div>
     <div class="vwrap"><table><thead id="v-head"></thead><tbody id="v-body"></tbody></table></div>
   </div>
+  <div id="sum" class="hidden tvhide">
+    <div class="vtop"><h2>Summary</h2><div class="stabs" id="sum-tabs"></div><span style="flex:1"></span><button id="sum-r">Refresh</button><button id="sum-x">Back to the map</button></div>
+    <div id="sum-body"></div>
+  </div>
   <div class="col left">
     <h3>Time in / out</h3>
-    <input id="tio" placeholder="Scan a card, or type an ID or name" autocomplete="off">
-    <div id="tio-res"></div>
+    <div class="tio-wrap"><input id="tio" placeholder="Scan a card, or type an ID or name" autocomplete="off">
+    <div id="tio-res"></div></div>
     <div id="tio-msg" class="hidden"></div>
     <div class="btns"><button id="btn-walkin">+ Walk-in (Spare ID)</button></div>
     <div id="spare-count" class="note"></div>
-    <h3>Counts</h3>
-    <div class="cards" id="counts"></div>
+    <div class="cards" id="counts" aria-label="Counts"></div>
     <h3>Filter <span class="muted" style="text-transform:none;letter-spacing:0">(list and map)</span></h3>
     <div id="chips"></div>
-    <h3 id="base-title">At Base</h3>
-    <div id="base-list"></div>
-    <h3 id="standby-title">On standby</h3>
-    <div id="standby-list"></div>
+    <div class="ltabs" role="tablist"><button role="tab" id="base-title" data-lt="base">At Base</button><button role="tab" id="standby-title" data-lt="standby">On standby</button></div>
+    <div class="llist" id="base-list" role="tabpanel" aria-labelledby="base-title"></div>
+    <div class="llist hidden" id="standby-list" role="tabpanel" aria-labelledby="standby-title"></div>
   </div>
 
   <div class="mapwrap">
@@ -530,7 +588,7 @@ const CONFIG = {
   WEB_APP: 'https://script.google.com/macros/s/AKfycbyYD7UyaVeV6Km1BFu1POt8jVd4TJpRorzKcqAxwfVU3-_SEsuazD58SCJErMBPUfAVMg/exec',
   CLIENT_ID: '555116379546-kisdasve1n194vkejhlfo8dobt02fq09.apps.googleusercontent.com'
 };
-const APP_VERSION = '0.10';
+const APP_VERSION = '0.11';
 const TEST = /[?&]test\b/.test(location.search) || /\/test\//.test(location.pathname);
 const TV = /[?&]tv\b/.test(location.search);
 const API_URL = TEST ? CONFIG.WEB_APP_TEST : CONFIG.WEB_APP;
@@ -774,7 +832,10 @@ function currentLayout() {
   const day = name.slice(DAY_PREFIX.length);
   return { name, day, today: day === today, pins: ls[name].pins || [], mapVersion: ls[name].mapVersion, markups: ls[name].markups || [] };
 }
-const namedLayouts = () => Object.keys((data && data.layouts) || {}).filter(n => !isDayLayout(n)).sort();
+const PRESET = "Basilica Station Assignments";   // locked: the tracker (Preset.gs) puts it in fresh every time and refuses to change it
+const isPreset = (n) => String(n || '').replace(/\s+/g, ' ').trim().toLowerCase() === PRESET.toLowerCase();
+const namedLayouts = () => Object.keys((data && data.layouts) || {}).filter(n => !isDayLayout(n)).sort((a, b) => isPreset(b) - isPreset(a) || (a < b ? -1 : 1));
+const layoutLabel = (n) => (isPreset(n) ? 'Locked preset: ' : '') + n;
 const pinOf = (code) => { const lay = currentLayout(); return lay ? lay.pins.find(p => String(p.code).toUpperCase() === code) : null; };
 /** A place needs its pin on the map before it can be set Active or Occupied (decided by Fritz, 14 Dec 2026). */
 const hasPin = (code) => { const lay = currentLayout(); return !!(lay && lay.pins.some(p => String(p.code).toUpperCase() === code && !isNaN(+p.x) && p.x !== '')); };
@@ -1089,15 +1150,15 @@ function renderCounts() {
   const nonBase = Object.keys(pl).filter(k => pl[k].active && pl[k].type !== 'Base');
   const activeN = nonBase.filter(k => ['Active', 'Occupied'].indexOf(statusOf(k)) !== -1).length;
   const cards = [
-    [L.filter(f).length, 'On duty'],
-    [L.filter(q => q.state === 'Deployed' && !heldBy(q) && f(q)).length, 'Deployed'],
-    [L.filter(q => q.state === 'At Base (Deployable)' && f(q)).length, 'At Base · deployable'],
-    ...(baseRoles().length ? [[L.filter(q => heldBy(q) && f(q)).length, 'At Base · assigned']] : []),
-    [L.filter(q => q.state === 'On Standby' && f(q)).length, 'At Base · on standby'],
-    [L.filter(q => person(q.id).category === 'Doctor').length, 'Doctors on duty'],
-    [activeN + ' / ' + nonBase.length, 'Places active']
+    [L.filter(f).length, 'On duty', 'Everyone timed in now'],
+    [L.filter(q => q.state === 'Deployed' && !heldBy(q) && f(q)).length, 'Deployed', 'At a station or position now'],
+    [L.filter(q => q.state === 'At Base (Deployable)' && f(q)).length, 'Deployable', 'At Base and free to be deployed'],
+    ...(baseRoles().length ? [[L.filter(q => heldBy(q) && f(q)).length, 'Base role', 'At Base with a Base role, such as Logistics or Runner']] : []),
+    [L.filter(q => q.state === 'On Standby' && f(q)).length, 'On standby', 'At Base, waiting in a Standby Team'],
+    [L.filter(q => person(q.id).category === 'Doctor').length, 'Doctors', 'Doctors on duty now'],
+    [activeN + ' / ' + nonBase.length, 'Places active', 'Stations and positions that are Active or Occupied']
   ];
-  $('counts').innerHTML = cards.map(c => `<div class="card"><b>${esc(c[0])}</b><span>${esc(c[1])}</span></div>`).join('');
+  $('counts').innerHTML = cards.map(c => `<div class="card" data-tip="${esc(c[2])}"><b>${esc(c[0])}</b><span>${esc(c[1])}</span></div>`).join('');
   $('chips').innerHTML = FILTERS.map(([k, l]) => {
     const n = k === 'all' ? L.length : L.filter(q => groupOf(person(q.id).category) === k).length;
     return `<span class="chip${ui.filter === k ? ' on' : ''}" data-f="${k}">${l} ${n}</span>`;
@@ -1114,7 +1175,12 @@ function renderCounts() {
   const sb = L.filter(q => q.state === 'On Standby' && f(q));
   $('standby-title').textContent = 'On standby (' + sb.length + ')';
   $('standby-list').innerHTML = sb.map(q => row(q, (teams[q.team] || {}).label || '')).join('') || '<div class="muted">No Standby Teams yet.</div>';
-  document.querySelectorAll('.left [data-id]').forEach(r => r.onclick = () => personCard(r.dataset.id));
+  ['base', 'standby'].forEach(k => {                       // v0.11: two tabs; only the open list scrolls
+    const on = (ui.leftTab === 'standby' ? 'standby' : 'base') === k, tab = $(k + '-title');
+    tab.classList.toggle('on', on); tab.setAttribute('aria-selected', on); $(k + '-list').classList.toggle('hidden', !on);
+    tab.onclick = () => { ui.leftTab = k; saveUi(); renderCounts(); dragRows(); };
+  });
+  document.querySelectorAll('.llist [data-id]').forEach(r => r.onclick = () => personCard(r.dataset.id));
 }
 function renderAlerts() {
   const list = [];
@@ -1495,7 +1561,7 @@ function subOf(code) {
   return (pin && pin.level === 'Upper' ? '▲ ' : pin && pin.level === 'Under' ? '▼ ' : '') + d;
 }
 
-function saveDraft() { store.set('draft', { date: todayYmd(), pins: edit.pins, markups: edit.markups, dirty: edit.dirty, target: edit.target || '' }); }
+function saveDraft() { store.set('draft', { date: todayYmd(), pins: edit.pins, markups: edit.markups, dirty: edit.dirty, target: edit.target || '', copyOf: edit.copyOf || '' }); }
 function markDirty() { edit.dirty = true; saveDraft(); render(); }
 
 function enterEdit() {
@@ -1504,7 +1570,7 @@ function enterEdit() {
     .filter(p => !isNaN(p.x) && !isNaN(p.y));
   const start = (target) => {
     const lay = currentLayout();
-    edit = { pins: target ? fromPins(data.layouts[target].pins) : fromPins(lay && lay.pins), dirty: false, armed: '', target: target || '',
+    edit = { pins: target ? fromPins(data.layouts[target].pins) : fromPins(lay && lay.pins), dirty: false, armed: '', target: isPreset(target) ? '' : target || '', copyOf: isPreset(target) ? target : '',
              markups: cloneMk(target ? data.layouts[target].markups : lay && lay.markups), tool: 'pins', sel: [], undo: [] };
     closeSheet(); cards = []; render();
   };
@@ -1515,7 +1581,7 @@ function enterEdit() {
   };
   const d = store.get('draft', null);
   if (d && d.date === todayYmd() && d.dirty && Array.isArray(d.pins) && (!d.target || (data.layouts || {})[d.target])) {
-    edit = { pins: d.pins, dirty: true, armed: '', target: d.target || '', markups: cloneMk(d.markups), tool: 'pins', sel: [], undo: [] };
+    edit = { pins: d.pins, dirty: true, armed: '', target: d.target || '', copyOf: d.copyOf || '', markups: cloneMk(d.markups), tool: 'pins', sel: [], undo: [] };
     cards = []; render();
     toast('Your unsaved pin changes were kept on this laptop' + (d.target ? ' (layout "' + d.target + '").' : '.'));
     return;
@@ -1525,8 +1591,8 @@ function enterEdit() {
   const lay = currentLayout();
   openSheet(`<h2>What do you want to edit?</h2>
     <div class="lvl"><button class="dark" id="ew-today">Today's pins${lay && lay.today ? ' (saved and locked)' : ''}</button>
-    ${names.map((n, i) => `<button data-i="${i}">Saved layout: ${esc(n)} (${(data.layouts[n].pins || []).length} pins)</button>`).join('')}</div>
-    <p class="muted" style="font-size:12px">Editing a saved layout changes only that layout, not today's pins. To use it today, edit today's pins and press Load a layout.</p>
+    ${names.map((n, i) => `<button data-i="${i}">${isPreset(n) ? 'Make a new layout from the locked preset: ' : 'Saved layout: '}${esc(n)} (${(data.layouts[n].pins || []).length} pins)</button>`).join('')}</div>
+    <p class="muted" style="font-size:12px">The locked preset never changes: your edits are saved as a new layout. Editing a saved layout changes only that layout, not today's pins. To use it today, edit today's pins and press Load a layout.</p>
     <div class="actions"><button id="ew-x">Cancel</button></div>`);
   $('ew-today').onclick = today;
   $('ew-x').onclick = closeSheet;
@@ -1906,7 +1972,7 @@ function renderEditUi() {
   const free = Object.keys(pl).filter(k => pl[k].active && !pinned[k])
     .sort((a, b) => ((order[pl[a].type] ?? 3) - (order[pl[b].type] ?? 3)) || a.localeCompare(b, undefined, { numeric: true }));
   if (edit.armed && !free.includes(edit.armed)) edit.armed = '';
-  $('edit-bar').innerHTML = `<b>Edit Mode${edit.target ? ': saved layout "' + esc(edit.target) + '"' : ": today's map"}</b>${edit.target ? ' <span class="tag warn" style="font-size:12px">not today\'s map: Save offers to use it today</span>' : ''}<span class="grow">${edit.armed
+  $('edit-bar').innerHTML = `<b>Edit Mode${edit.copyOf ? ': a new layout made from "' + esc(edit.copyOf) + '"' : edit.target ? ': saved layout "' + esc(edit.target) + '"' : ": today's map"}</b>${edit.target || edit.copyOf ? ' <span class="tag warn" style="font-size:12px">not today\'s map: Save offers to use it today</span>' : ''}<span class="grow">${edit.armed
       ? 'Click the spot on the map for <b>' + esc(pl[edit.armed].name) + '</b> (Esc to stop).'
       : mkActive() ? 'Draw on the map. Markups are saved with the pins (Save and lock). Choose <b>Pins / map</b> (tools panel) to move the map or the pins again.'
       : 'Drag a place from the strip onto the map, or click it and then the spot. Drag a pin to move it; click a pin for its level and description.'}
@@ -2008,7 +2074,7 @@ function loadFlow() {
   if (!names.length) { toast('No named layouts yet. Save and lock can keep one for a repeat day.'); return; }
   const ls = data.layouts;
   openSheet(`<h2>Load a layout</h2><p class="muted">Puts a named layout's pins on the map in place of the ones there now. Nothing is saved until you press Save and lock.</p>
-    <label>Layout</label><select id="ld-n">${names.map(n => `<option value="${esc(n)}">${esc(n)} (${(ls[n].pins || []).length} pins)</option>`).join('')}</select>
+    <label>Layout</label><select id="ld-n">${names.map(n => `<option value="${esc(n)}">${esc(layoutLabel(n))} (${(ls[n].pins || []).length} pins)</option>`).join('')}</select>
     <div class="actions"><button class="dark" id="ld-go">Load</button><button id="ld-x">Cancel</button></div>`);
   $('ld-x').onclick = closeSheet;
   $('ld-go').onclick = () => {
@@ -2023,6 +2089,21 @@ function loadFlow() {
 /** Save and lock today's pins; optionally keep them as a named layout (new, or replacing one), with a confirm step. */
 function saveFlow() {
   if (!edit.pins.length) { toast('Place at least one pin first.'); return; }
+  if (edit.copyOf) {
+    openSheet(`<h2>Save as a new layout</h2><p>"${esc(edit.copyOf)}" is locked and stays as it is. Your ${edit.pins.length} pin(s) and ${edit.markups.length} markup(s) are kept under a new name.</p>
+      <label>Name of the new layout</label><input id="cp-n" maxlength="40" placeholder="e.g. Fiesta Sunday" autocomplete="off"><p class="err hidden" id="cp-err"></p>
+      <div class="actions"><button class="dark" id="cf-go">Save the new layout</button><button id="cf-x">Cancel</button></div>`);
+    $('cf-x').onclick = closeSheet;
+    $('cf-go').onclick = (e) => {
+      const n = $('cp-n').value.trim().replace(/\s+/g, ' '), err = (m) => { $('cp-err').textContent = m; $('cp-err').classList.remove('hidden'); };
+      if (!n) return err('Type a name for the new layout.');
+      if (isPreset(n)) return err('That is the name of the locked preset. Choose another name.');
+      if (/^day\b/i.test(n)) return err('Names starting with "Day" are kept for the daily pins. Choose another name.');
+      if (namedLayouts().some(x => x.toLowerCase() === n.toLowerCase())) return err('"' + n + '" already exists. Choose another name.');
+      doSave(n, e.currentTarget, true);
+    };
+    return;
+  }
   if (edit.target) {
     const n = edit.target;
     openSheet(`<h2>Save layout "${esc(n)}"?</h2><p>Replace the pins saved in "${esc(n)}" with these ${edit.pins.length} pin(s). Today's pins are not changed.</p>
@@ -2031,7 +2112,7 @@ function saveFlow() {
     $('cf-go').onclick = (e) => doSave(n, e.currentTarget, true);
     return;
   }
-  const names = namedLayouts();
+  const all = namedLayouts(), names = all.filter(n => !isPreset(n));   // the preset can't be replaced
   const pl = places();
   const missing = Object.keys(pl).filter(k => pl[k].active && !edit.pins.some(p => p.code === k)).length;
   openSheet(`<h2>Save and lock today's pins</h2>
@@ -2056,6 +2137,7 @@ function saveFlow() {
         named = $('sv-name').value.trim().replace(/\s+/g, ' ');
         if (!named) return err('Type a name for the layout.');
         if (/^day\b/i.test(named)) return err('Names starting with "Day" are kept for the daily pins. Choose another name.');
+        if (isPreset(named)) return err('That is the name of the locked preset. Choose another name.');
         if (names.some(n => n.toLowerCase() === named.toLowerCase())) return err('"' + named + '" already exists. Choose "Replace a layout I saved before" to overwrite it.');
       }
     }
@@ -2321,7 +2403,9 @@ function decide(scanned, holder, linkId) {
     tioMsg('<b>' + esc(p.name) + '</b>: already recorded ' + Math.max(1, Math.round((t - recent[holder]) / 60000)) + ' min ago. Not recorded again.', true); return;
   }
   if (!q) {
-    const go = () => { record(scanned, holder, 'In', linkId); tioMsg('<b>Time in</b> · ' + esc(p.name) + ' · ' + hhmm(t) + tag, warns.length > 0); };
+    // v0.11: a note only; the person is timed in as usual
+    const miss = p.missing || [], note = !miss.length ? '' : `<div id="missing" style="margin-top:6px"><b>Missing: ${esc(miss.join(', '))}.</b> ${miss.includes('email') ? 'We need the email to send the certificate. ' : ''}Add it: ${isWalkin(p) ? 'open their card > Update details' : 'Menu > Manage… > Corrections'}.</div>`;
+    const go = () => { record(scanned, holder, 'In', linkId); tioMsg('<b>Time in</b> · ' + esc(p.name) + ' · ' + hhmm(t) + tag + note, warns.length > 0 || !!note); };
     if (known) { go(); return; }
     openSheet(`<h2>Unknown ID</h2><p><b>${esc(holder)}</b> is not on this laptop's copy of the roster.</p>
       <p class="muted">If the ID card is new, refresh first (Menu > Refresh now). A walk-in without a card: use + Walk-in (Spare ID).</p>
@@ -2583,7 +2667,7 @@ const FULL_FIELDS = [['Family Name', 'text'], ['First Name', 'text'], ['Middle I
   ['Type', 'type'], ['Category', 'cat'], ['Mobile', 'tel'], ['Date of Birth', 'date'], ['Under 18', 'yesno'], ['Sex', 'sex'], ['Professional Title', 'text'],
   ['Occupation', 'text'], ['Program', 'text'], ['School', 'text'], ['Address', 'address'], ['City', 'text'], ['Barangay', 'barangay'],
   ['Emergency Name', 'text'], ['Emergency Relationship', 'text'], ['Emergency Phone', 'tel'], ['Chronic Conditions', 'text'],
-  ['Physical Disabilities', 'text'], ['Allergies', 'text'], ['Medication', 'text'], ['Notes', 'text']];
+  ['Physical Disabilities', 'text'], ['Allergies', 'text'], ['Medication', 'text'], ['Email', 'email'], ['Notes', 'text']];
 function updateForm(id) {
   const p = byId[id]; const f = (p && p.walkin) || {};
   const field = ([h, kind]) => {
@@ -2593,6 +2677,7 @@ function updateForm(id) {
     if (kind === 'yesno') return `<label>Under 18</label><select data-h="${h}"><option${v !== 'Yes' ? ' selected' : ''}>No</option><option${v === 'Yes' ? ' selected' : ''}>Yes</option></select>`;
     if (kind === 'sex') return !hasSex() ? '' : `<label>Sex (optional)</label><select data-h="${h}"><option value="">Not given</option>${['Male', 'Female'].map(x => `<option${v === x ? ' selected' : ''}>${x}</option>`).join('')}</select>`;
     if (kind === 'address' || kind === 'barangay') return `<label>${h}</label><input data-h="${h}" placeholder="${f['Address on File'] === 'Yes' ? 'On file (hidden here): type to replace' : 'Not on file'}">`;
+    if (kind === 'email') return !sumReady() ? '' : `<label>Email (for the certificate)</label><input data-h="${h}" type="email" autocomplete="off" value="${esc(v)}">`;
     return `<label>${h}</label><input data-h="${h}" type="text" ${kind === 'date' ? 'placeholder="YYYY-MM-DD"' : ''} ${kind === 'tel' ? 'inputmode="tel"' : ''} value="${esc(v)}">`;
   };
   openSheet(`<h2>Update details</h2><p><b>${esc(p.name)}</b></p>${FULL_FIELDS.map(field).join('')}
@@ -3314,6 +3399,7 @@ function renderVols() {
 function showVols(open) {
   if (open && !data) return;
   if (open && edit) { toast('Finish Edit Mode first (Save and lock, or leave it).'); return; }
+  if (open) showSum(false);
   vols.open = open; renderVols();
   if (open) $('v-q').focus();
 }
@@ -3498,9 +3584,12 @@ const mgDay = (d) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday
 const mgWhen = (t) => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: 'numeric', month: 'short' }).format(new Date(t)) + ', ' + hhmm(t);
 const mgYes = (b) => b ? 'Yes' : 'No';
 const mgSetting = (k) => ({ 'Usable Spare IDs': 'Spare IDs: cards in hand', 'Spare IDs': 'Spare IDs: make each time' }[k] || k);
-function mgClose() { mg = null; mgCredential = null; closeSheet(); }
+let mgRun = null;         // v0.11: { g: the Check List group, items, i, saved } while Fix goes through a group one by one
+let mgSaved = false;      // something was saved, so the Summary loads again when Manage closes
+function mgClose() { const again = mgSaved; mg = null; mgCredential = null; mgRun = null; mgSaved = false; closeSheet(); if (again && sum.open) sumLoad(); }
 
 function manageSheet() {
+  mgRun = null;
   if (!navigator.onLine) { toast('Manage needs internet.'); return; }
   if (!mgReady()) { toast('Manage needs the newer tracker version (0.21).'); return; }
   mgSignIn('Change officers, waivers, a volunteer\'s details, the Spare ID cards in hand or the main Incident Commander. Sign in again first, because this laptop is shared.');
@@ -3515,7 +3604,7 @@ function mgSignIn(text) {
     try {
       const r = await mgCall('manageOpen', {}, { idToken: token });
       if (!mgCredential) return;                                   // cancelled while waiting
-      mgCredential = null; mg = Object.assign({ tab: 'officers' }, r); mgShow();
+      mgCredential = null; mg = Object.assign({ tab: 'officers' }, r); if (mgRun) mgStep(); else mgShow();
     } catch (e) {
       if (!$('mg-err')) return;
       $('mg-err').textContent = e.message; $('mg-err').classList.remove('hidden'); $('mg-g').innerHTML = ''; showSignInButton($('mg-g'));
@@ -3613,7 +3702,8 @@ function mgConfirm(title, changes, notes, okLabel, action, d, back, who) {
     try {
       const r = await mgCall(action, d);
       lockUi(false, btn);
-      mgTake(r);
+      mgTake(r); mgSaved = true;
+      if (r.refresh && mgRun) { mgRun.saved++; mgRun.i++; mgStep(r.message); return; }
       if (r.refresh) { mgRefresh(r.message, who); return; }
       mgShow(r.message, r.warnings);
       if (action === 'manageSpare' || action === 'manageIc' || action === 'manageUndo') refresh(true);      // the Spare IDs left, or Base's card, follow
@@ -3684,6 +3774,7 @@ async function mgRefresh(msg, who) {
     }
   } catch (e) { working = false; if (e.code === 'NOT_MANAGER') { mgClose(); toast(e.message); return; } }
   if (!mg) return;
+  if (mgRun) { mgClose(); toast(msg + ' ' + note); refresh(false); return; }
   mgShow(msg + ' ' + note, w);
   refresh(true);
 }
@@ -3723,6 +3814,7 @@ function mgWaiver(p, typed) {
   const other = () => $('mw-ob').classList.toggle('hidden', !/^Other/.test($('mw-r').value));
   $('mw-r').onchange = other; other();
   $('mw-x').onclick = () => mgWaiver(null);
+  if (mgRun) mgStepBar('mw-x');
   $('mw-ok').onclick = () => {
     const n = { reason: $('mw-r').value, other: /^Other/.test($('mw-r').value) ? $('mw-o').value.replace(/\s+/g, ' ').trim() : '', by: $('mw-b').value };
     if (!n.reason) return mgErr('Choose the reason.');
@@ -3758,10 +3850,11 @@ function mgCorrect(p, f, v, health, typed) {
   const input = date ? `<div style="display:flex;gap:10px"><select id="mc-d" aria-label="Day" style="flex:1">${opt(0, 'Day', d)}${Array.from({ length: 31 }, (_, i) => opt(i + 1, i + 1, d)).join('')}</select>
       <select id="mc-m" aria-label="Month" style="flex:2">${opt(0, 'Month', m)}${MG_MONTHS.map((n, i) => opt(i + 1, n, m)).join('')}</select><select id="mc-y" aria-label="Year" style="flex:1">${opt(0, 'Year', y)}${Array.from({ length: 90 }, (_, i) => opt(y1 - 5 - i, y1 - 5 - i, y)).join('')}</select></div>`
     : list ? `<select id="mc-v"><option value="">Choose…</option>${list.map(x => `<option${x === val ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`
-      : `<input id="mc-v" maxlength="160" value="${esc(val)}" ${phone ? 'inputmode="tel" placeholder="e.g. 09171234567"' : ''} autocomplete="off">`;
+      : `<input id="mc-v" maxlength="160" value="${esc(val)}" ${phone ? 'inputmode="tel" placeholder="e.g. 09171234567"' : f === 'Contact Email' ? 'type="email" placeholder="e.g. ana.cruz@gmail.com"' : ''} autocomplete="off">`;
   openSheet(`<h2>Correct ${esc(f)}</h2><p class="muted" style="margin:0">${esc(p[1])}. Now: ${esc(now === '' ? '(blank)' : date ? mgDay(now) : now)}</p><label${date ? '' : ' for="mc-v"'}>Right value *</label>${input}
     ${health ? '<p class="muted" style="font-size:12px">If there is nothing to list, type None.</p>' : ''}<p class="err hidden" id="mg-err"></p><div class="actions"><button class="dark" id="mc-ok">Next</button><button id="mc-x">Back</button></div>`, true);
   $('mc-x').onclick = () => mgDetails(p, health);
+  if (mgRun) mgStepBar('mc-x', now !== '' && mgRun.g.keep && (() => mgConfirm('Keep it as it is?', [[f, now, now]], ['The Check List will not ask about it again.'], 'Keep it', 'manageCorrect', { key: p[0], field: f, was: now, value: now, keep: true }, () => mgCorrect(p, f, v, health), p[0].toLowerCase())));
   $('mc-ok').onclick = () => {
     let n;
     if (date) {
@@ -3772,13 +3865,54 @@ function mgCorrect(p, f, v, health, typed) {
     if (phone) n = n.replace(/[\s()-]/g, '').replace(/^\+?63(?=9\d{9}$)/, '0');
     if (!n) return mgErr(list ? 'Choose from the list.' : 'Type the right value.');
     if (phone && !/^0\d{9,10}$/.test(n)) return mgErr('Type the phone number with numbers only, starting with 0. For example 09171234567.');
+    if (f === 'Contact Email') { n = n.toLowerCase(); if (!/^[a-z0-9][^\s@,;<>]*@[^\s@,;<>]+\.[a-z]{2,}$/.test(n)) return mgErr('Type a complete email address. For example ana.cruz@gmail.com.'); }
     if (n === now) return mgErr('Nothing is changed yet.');
     const notes = [];
+    if (f === 'Contact Email') notes.push('The certificate is sent to this email. The ID does not change.');
     if (f === 'Category' && n === 'Doctor') notes.push('A Doctor is cleared for duty without the training or a uniform.');
     if (f === 'Uniform') notes.push('The uniform counts for being cleared. Save this only if you have checked it.');
     if (f === 'Date of Birth') notes.push('This decides whether the person counts as a minor.');
     mgConfirm('Save this correction?', [[f, now, n]], notes, 'Save', 'manageCorrect', { key: p[0], field: f, was: now, value: n }, () => mgCorrect(p, f, v, health, n), p[0].toLowerCase());
   };
+}
+// ---- Fix from the Check List (v0.11): one group, one person after another. The volunteer list is worked out once, at the end.
+function mgFix(g, i) {
+  if (!navigator.onLine) { toast('Fixing needs internet.'); return; }
+  mgRun = { g, items: g.items.slice(i).concat(g.items.slice(0, i)), i: 0, saved: 0 };
+  mgSignIn('To fix: ' + g.title + '. Sign in again first, because this laptop is shared.');
+}
+/** The next person of the group: their form opens by itself. msg = what was just saved. */
+async function mgStep(msg) {
+  const run = mgRun;
+  if (run.g.fix === 'waivers') { mgRun = null; mg.tab = 'waivers'; mgShow('', [run.g.todo.replace('Press Fix, w', 'W')]); return; }
+  while (run.i < run.items.length && !mg.people.some(p => p[0].toLowerCase() === run.items[run.i][1])) run.i++;     // no longer on the list
+  if (run.i >= run.items.length) { mgStepEnd(); return; }
+  const p = mg.people.find(q => q[0].toLowerCase() === run.items[run.i][1]);
+  run.msg = msg || '';
+  if (run.g.fix === 'waiver') { mgWaiver(p); return; }
+  openSheet(`<h2>${esc(p[1])}</h2>${msg ? `<p>${esc(msg)}</p>` : ''}<p class="muted">Loading…</p>`, true);
+  let v;
+  try { v = await mgCall('manageLook', { key: p[0], health: false }); }
+  catch (e) { if (mgRun !== run) return; if (e.code === 'MANAGE_SIGN_IN') { mgSignIn('Sign in again to go on.'); return; } if (e.code === 'NOT_MANAGER') { mgClose(); toast(e.message); return; } mgRun = null; mgShow('', [e.lost ? 'No answer from the tracker. Try again.' : e.message]); return; }
+  if (!mg || mgRun !== run) return;
+  mgCorrect(p, run.g.fix, v, false);
+}
+/** On a form: where we are, Skip instead of Back, It is right (when the value may be right already) and Finish. */
+function mgStepBar(backId, keep) {
+  const run = mgRun, x = $(backId), h = document.createElement('p');
+  h.id = 'mg-step'; h.style.cssText = 'background:var(--band);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px';
+  h.innerHTML = (run.msg ? '<b>' + esc(run.msg) + '</b><br>' : '') + esc(run.g.title) + (run.items.length > 1 ? ' · ' + (run.i + 1) + ' of ' + run.items.length : '');
+  $('sheet').prepend(h);
+  x.textContent = 'Skip'; x.onclick = () => { run.i++; mgStep(); };
+  if (run.items.length < 2) x.classList.add('hidden');
+  const add = (id, label, fn) => { const b = document.createElement('button'); b.id = id; b.textContent = label; b.onclick = fn; x.parentNode.appendChild(b); };
+  if (keep) add('mg-keep', 'Already right', keep);
+  add('mg-end', run.saved ? 'Finish' : 'Close', mgStepEnd);
+}
+function mgStepEnd() {
+  const n = mgRun.saved;
+  if (!n) { const all = mgRun.i >= mgRun.items.length; mgClose(); if (all) toast('That was the last one.'); return; }
+  mgRefresh(n + (n === 1 ? ' change is' : ' changes are') + ' saved.', '');
 }
 // ---- Main Incident Commander (v0.10). The tracker keeps an ID; people here only see and pick names.
 const MG_IC = 'Main Incident Commander';
@@ -3823,15 +3957,117 @@ function mgIcAsk(p, t, typed) {
 }
 /** Closes by itself when the 15 minutes are over, so the shared laptop is not left open. */
 setInterval(() => { if (mg && !working && Date.now() > mg.exp) mgSignIn('Your 15 minutes are over, so Manage closed itself. Sign in again to go on.'); }, 5000);
+
+// ======================= v0.11: Summary (asked for by Fritz, 24 Dec 2026; needs back end v0.23) =======================
+// The spreadsheet's Summary and Check List tabs, so officers don't need to open it. The words come from the tracker (Summary.gs), so the
+// tab, this page and the phones always say the same. The numbers are kept for when there is no internet; the Check List's names are not.
+let sum = { open: false, tab: 'numbers', data: null, busy: false, error: '', groups: {} };
+const sumReady = () => { const v = String((data && data.version) || '0').split('.').map(Number); return v[0] > 0 || (v[1] || 0) >= 23; };
+const SUM_WHERE = [['app', 'You can fix these here'], ['masterlist', 'Fix these in the masterlist'], ['person', 'Ask these people'], ['maintainer', 'For the maintainer'], ['none', 'Nothing to do']];
+function showSum(open) {
+  if (!open && !sum.open) return;
+  if (open && edit) { toast('Finish Edit Mode first (Save and lock, or leave it).'); return; }
+  if (open) { if (vols.open) showVols(false); if (!sum.data) sum.data = store.get('summary', null); }
+  sum.open = open;
+  $('sum').classList.toggle('hidden', !open); $('btn-sum').classList.toggle('on', open);
+  if (open) { renderSum(); sumLoad(); }
+}
+async function sumLoad() {
+  if (sum.busy) return;
+  if (!navigator.onLine || !tokenOk()) { sum.error = navigator.onLine ? 'Sign in again to get the latest numbers.' : 'No internet.'; renderSum(); return; }
+  sum.busy = true; sum.error = ''; renderSum();
+  try {
+    const d = await call('summaryFull', {});
+    sum.data = Object.assign(d, { at: Date.now() });
+    const keep = Object.assign({}, sum.data); delete keep.checks; delete keep.maintainer; store.set('summary', keep);
+  } catch (e) { if (e.code === 'NOT_OFFICER') { sum.busy = false; wipe('removed'); return; } sum.error = e.message + '.'; }
+  sum.busy = false; renderSum();
+}
+function renderSum() {
+  if (!sum.open) return;
+  const d = sum.data, box = $('sum-body'), top = box.scrollTop, n = d && d.checks ? d.checks.reduce((a, g) => a + g.items.length, 0) : 0;
+  $('sum-r').disabled = sum.busy; $('sum-r').textContent = sum.busy ? 'Loading…' : 'Refresh';
+  $('sum-tabs').innerHTML = [['numbers', 'Numbers'], ['checks', 'Check List' + (d && d.checks ? ' (' + n + ')' : '')]].map(([k, l]) => `<button data-t="${k}" class="${sum.tab === k ? 'on' : ''}" aria-pressed="${sum.tab === k}">${l}</button>`).join('');
+  $('sum-tabs').querySelectorAll('button').forEach(b => b.onclick = () => { sum.tab = b.dataset.t; renderSum(); box.scrollTop = 0; });
+  const old = sum.error ? `<div class="s-status warn">${esc(sum.error)}${d && d.at ? ' These numbers are from ' + esc(mgWhen(d.at)) + '.' : ''}</div>` : '';
+  if (!d) { box.innerHTML = old || '<p class="muted">Loading…</p>'; return; }
+  const status = `<div class="s-status${d.status.ok ? '' : ' warn'}">${esc(d.status.text)}</div>`;
+  if (!d.ready) { box.innerHTML = old + status; return; }
+  box.innerHTML = old + (sum.tab === 'numbers' ? status + sumNumbers(d, n) : sumChecks(d, n));
+  box.scrollTop = top;
+  if ($('s-go')) $('s-go').onclick = () => { sum.tab = 'checks'; renderSum(); box.scrollTop = 0; };
+  box.querySelectorAll('[data-min]').forEach(x => x.onclick = () => sumSetMin(x.dataset.min, true));
+  box.querySelectorAll('[data-max]').forEach(x => x.onclick = () => sumSetMin(x.dataset.max, false));
+  box.querySelectorAll('details[data-g]').forEach(x => x.ontoggle = () => { sum.groups[x.dataset.g] = x.open; });
+  box.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => { const [g, i] = b.dataset.fix.split('-').map(Number); mgFix(d.checks[g], i); });
+}
+const sumRow = (label, n, total, bar) => `<div class="s-row"><span>${esc(label)}</span>${bar ? `<span class="s-bar"><i style="width:${total ? Math.round(n * 100 / total) : 0}%"></i></span>` : '<span></span>'}<span class="n"><b>${esc(n)}</b>${bar ? ` <small>of ${esc(total)}</small>` : ''}</span></div>`;
+/**
+ * v0.11: each section is a small window with a minimize button (asked for by Fritz, 26 Dec 2026). A minimized one waits as a tile with its icon
+ * and main number; one click brings it back. The tracker decides the order: training first before the duty days, duty first from day one.
+ * This laptop remembers what was minimized, apart for each season.
+ */
+const SUM_ICON = { clearance: '<path d="M12 3l7 3v5c0 4.6-3 8-7 10-4-2-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/>', training: '<path d="M3 9l9-4 9 4-9 4z"/><path d="M7 11v5c2.6 2.4 7.4 2.4 10 0v-5"/>',
+  uniform: '<path d="M9 4l-6 3 2 5 2-1v9h10v-9l2 1 2-5-6-3c-.8 1.8-5.2 1.8-6 0z"/>', details: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  idCards: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.8-2 5.2-2 6 0M14 10h4M14 14h4"/>', categories: '<path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="9"/>',
+  membership: '<circle cx="9" cy="9" r="3"/><path d="M3.5 19c.7-4.5 10.3-4.5 11 0M16 6.5a3 3 0 010 5.5M17.5 14.5c2 .6 3 2.200 3 4.500"/>', changes: '<path d="M4 12a8 8 0 108-8c-2.700 0-4.800 1.200-6.400 3"/><path d="M5 3v4.500h4.500M12 8v4l3 2"/>', facts: '<path d="M5 20V11M12 20V4M19 20v-6"/>' };
+const sumIcon = (k) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SUM_ICON[k] || SUM_ICON.facts}</svg>`;
+const sumMinKey = (k) => ((sum.data && sum.data.season) || 'prep') + '.' + k;
+const sumMin = (k) => !!store.get('sumMin', {})[sumMinKey(k)];
+function sumSetMin(k, on) {
+  const m = store.get('sumMin', {}); if (on) m[sumMinKey(k)] = 1; else delete m[sumMinKey(k)];
+  store.set('sumMin', m); renderSum();
+  const to = document.querySelector(on ? `#sum [data-max="${k}"]` : `#sum [data-min="${k}"]`); if (to) to.focus();
+}
+function sumNumbers(d, n) {
+  const card = (t, v, s) => `<div class="s-card"><span>${t}</span><b>${esc(v)}</b> <small>${esc(s)}</small></div>`, of = 'of ' + d.total, ofC = 'of ' + d.cleared, m = d.maintainer, duty = d.season === 'duty';
+  const total = (g) => g.key === 'details' ? d.cleared : g.key === 'idCards' ? 0 : d.total;
+  const list = d.groups.map(g => ({ k: g.key, title: g.title, note: g.note, n: (g.rows[0] || ['', 0])[1], html: g.rows.map(r => sumRow(r[0], r[1], total(g), g.key !== 'idCards')).join('') }));
+  if (d.idChanges) list.splice(duty ? 2 : list.length, 0, { k: 'changes', title: 'Changed Since the IDs Were Made', note: 'Details of people who already have an ID, newest first. The full list is in the ID Changes tab.', n: d.idChanges.length === 30 ? '30+' : d.idChanges.length,
+    html: d.idChanges.length ? d.idChanges.map(c => `<div class="s-ch"><b>${esc(c[1])}</b> · ${esc(c[2])}<br><small>${esc(c[3])} → ${esc(c[4])} · ${esc(mgWhen(c[0]))}</small></div>`).join('') : '<div class="s-ch">Nothing yet.</div>' });
+  if (d.facts) list.push({ k: 'facts', title: 'Other Numbers', note: '', n: '', html: d.facts.map(r => sumRow(r[0], r[1], 0, false)).join('') });
+  const open = list.filter(x => !sumMin(x.k)), min = list.filter(x => sumMin(x.k));
+  const win = (x) => `<section class="s-box" data-k="${x.k}"><div class="s-bar-top"><i class="s-ico">${sumIcon(x.k)}</i><h3>${esc(x.title)}</h3><button class="s-min" data-min="${x.k}" title="Minimize" aria-label="Minimize ${esc(x.title)}"></button></div><p>${esc(x.note)}</p>${x.html}</section>`;
+  const col = (i) => `<div class="s-col">${open.filter((x, j) => j % 2 === i).map(win).join('')}</div>`;
+  const dock = !min.length ? '' : `<div class="s-dock" role="group" aria-label="Minimized">${min.map(x => `<button class="s-tile" data-max="${x.k}" title="Open again" aria-label="Open ${esc(x.title)}"><i class="s-ico">${sumIcon(x.k)}</i><span>${esc(x.title)}</span>${x.n === '' ? '' : `<b>${esc(x.n)}</b>`}</button>`).join('')}</div>`;
+  return `<div class="s-cards">${duty ? card('Cleared for duty', d.cleared, of) + card('Have an ID', d.withId, ofC) + card('Have an email', d.withEmail, ofC) + card('No email yet', d.cleared - d.withEmail, 'for the certificate')
+      : card('Registered', d.total, 'people') + card('Cleared for duty', d.cleared, of) + card('Trained', d.trained, of) + card('With a uniform', d.uniformed, of)}</div>
+    ${n ? `<div class="s-status" style="display:flex;align-items:center;gap:12px"><span style="flex:1">${n} ${n === 1 ? 'thing needs' : 'things need'} fixing in the volunteers' details.</span><button class="dark" id="s-go">Open the Check List</button></div>` : ''}
+    ${dock}<div class="s-grid">${col(0)}${col(1)}</div>
+    ${m ? `<details data-g="maint" style="margin-top:16px"${sum.groups.maint ? ' open' : ''}><summary>For maintainers: is everything working?</summary><div class="in">
+      <p>Last refresh: ${m.refresh ? esc(mgWhen(m.refresh)) : 'not yet'} · Background job: ${m.job ? esc(mgWhen(m.job)) : 'not yet'} · Automatic run time in the last 24 hours: about ${esc(m.minutes)} of 90 minutes</p>
+      ${m.health.map(h => `<div class="row"><span class="nm">${esc(h[0])}</span><small${/^OK/.test(h[1]) ? '' : ' style="background:var(--amber);color:var(--amberText);padding:2px 8px;border-radius:6px;text-align:left"'}>${esc(h[1])}</small></div>`).join('')}
+      <p>Masterlist tabs the tracker does not read:</p><ul>${(m.otherTabs || []).map(x => `<li>${esc(x)}</li>`).join('') || '<li>None</li>'}</ul>
+      <p>Changes found in the masterlist, newest first:</p><ul>${m.history.map(h => `<li>${esc(mgWhen(h[0]))}: ${esc(h[1])}</li>`).join('') || '<li>None yet</li>'}</ul></div></details>` : ''}`;
+}
+function sumChecks(d, n) {
+  if (!d.checks) return '<p>The Check List needs internet.</p>';
+  if (!n) return '<div class="s-status">Nothing needs fixing.</div>';
+  return `<div class="s-status" style="font-weight:400">These volunteers' details look wrong or are missing. Click a line to see who, and what to do. An item goes away by itself, within about an hour after it is fixed.</div>` +
+    SUM_WHERE.map(([w, title]) => {
+      const list = d.checks.map((g, i) => [g, i]).filter(x => x[0].where === w);
+      return !list.length ? '' : `<h3 class="sec">${title} (${list.reduce((a, x) => a + x[0].items.length, 0)})</h3>` + list.map(([g, i]) => `<details data-g="${esc(g.title)}"${sum.groups[g.title] ? ' open' : ''}><summary>${esc(g.title)}<span class="cnt">${g.items.length}</span></summary><div class="in">
+        <p class="todo"><b>What to do:</b> ${esc(g.todo)}</p>
+        <div class="btns">${g.fix && g.fix !== 'waivers' && g.items.length > 1 ? `<button class="dark" data-fix="${i}-0">Fix all ${g.items.length}, one by one</button>` : ''}${w === 'masterlist' && d.masterlist ? `<a class="btn" href="${esc(d.masterlist)}" target="_blank" rel="noopener">Open the masterlist</a>` : ''}</div>
+        ${g.items.map((x, j) => `<div class="row"><span class="nm"><b>${esc(x[0] || 'No name')}</b>${x[2] ? '<br><small>Now: ' + esc(x[2]) + '</small>' : g.private ? '<br><small>' + (g.fix === 'waiver' ? 'The reason is private: see Remarks in the Training Attendance tab' : 'Private: shown after you press Fix') + '</small>' : ''}</span>${g.fix ? `<button data-fix="${i}-${j}">Fix</button>` : ''}</div>`).join('')}</div></details>`).join('');
+    }).join('');
+}
+if (!TV) {
+  $('btn-sum').onclick = () => showSum(!sum.open);
+  $('sum-x').onclick = () => showSum(false);
+  $('sum-r').onclick = () => sumLoad();
+}
+// ======================= end v0.11 =======================
 if (!TV) $('m-manage').onclick = () => { $('menu').classList.add('hidden'); manageSheet(); };
 // ======================= end v0.9 =======================
 
+function dragRows() { setTimeout(() => document.querySelectorAll('.row[data-id]').forEach(e => e.setAttribute('draggable', 'true')), 0); }   // v0.4.3: drag names onto pins
 function render() {
   rebuild();
   renderHeader();
   if (!data) return;
-  if (!TV) { renderCounts(); renderSpareCount(); renderSpareLeft(); renderBell(); renderDayCheck(); renderVols(); }
-  if (!TV) setTimeout(() => document.querySelectorAll('.row[data-id]').forEach(e => e.setAttribute('draggable', 'true')), 0);   // v0.4.3: drag names onto pins
+  if (!TV) { renderCounts(); renderSpareCount(); renderSpareLeft(); renderBell(); renderDayCheck(); renderVols(); $('btn-sum').classList.toggle('hidden', !sumReady()); }
+  if (!TV) dragRows();
   renderAlerts();
   renderPlaces();
   renderCards();
@@ -3961,6 +4197,7 @@ $('btn-tv').onclick = () => {
 function wipe(reason) {
   ['auth', 'session', 'data', 'queue', 'links', 'problems', 'draft', 'notes', 'noteHist'].forEach(store.del);
   notes = { day: '', items: [] }; noteHist = [];
+  store.del('summary'); sum.open = false; sum.data = null; $('sum').classList.add('hidden'); $('sum-body').innerHTML = ''; mgRun = null;
   edit = null; cards = []; vols.open = false; $('v-q').value = ''; $('v-body').innerHTML = '';
   auth = null; session = null; data = null; queue = { views: [] }; fixQueue(); links = []; problems = []; byId = {};
   closeSheet();
@@ -3988,6 +4225,9 @@ function guide() {
     <p><b>Volunteers</b> (top bar): the full list of everyone with an ID. Filter by Timed in, Not timed in, Timed out, Not cleared, Minor, Walk-ins,
     Doctors or Spare IDs, click a heading to sort, or type to search. Green rows are timed in, grey rows are not on duty, and an amber tag needs attention.
     Click a person to open their card. <b>Back to the map</b> or Esc closes the list.</p>
+    <p><b>Summary</b> (top bar): how many people are registered, cleared, trained and have a uniform. Its <b>Check List</b> shows what is wrong or missing in the volunteers' details,
+    in groups. Click a line to see who, and what to do. <b>Fix</b> opens the right form (it needs <b>Can Manage</b>); the others say where to fix them.</p>
+    <p><b>Left column</b>: the Time in / out box, the counts and the filters always stay in view. Press <b>At Base</b> or <b>On standby</b> to choose the list below them.</p>
     <p><b>Map</b>: drag to move, scroll or pinch to zoom. <b>Recenter</b> brings back the Basilica view. Pin colours: green Active, blue Occupied,
     red Inactive; purple pins are positions (their ring shows the status); the black pin is Base. The white badge is the head count for the
     filter you picked; the teal cross means a doctor is there; a dashed outline means Active with no one yet; ▲ on top, ▼ under or inside.</p>
@@ -4087,7 +4327,7 @@ document.addEventListener('keydown', (e) => {
   if (TV || e.key !== '@' || !$('modal').classList.contains('hidden')) return;
   const a = document.activeElement;
   if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return;
-  showVols(false);   // a scanned card shows its result in the Time in / out box
+  showVols(false); showSum(false);   // a scanned card shows its result in the Time in / out box
   $('tio').value = ''; $('tio').focus();
 });
 $('m-signout').onclick = () => ask('Sign out?', 'The last copy stays on this laptop until you sign in again.', 'Sign out', () => { auth = null; session = null; store.del('auth'); store.del('session'); try { google.accounts.id.disableAutoSelect(); } catch (e) { /* not loaded */ } lastError = 'Signed out. Sign in to keep the dashboard up to date.'; render(); });
@@ -4101,11 +4341,12 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || sheetLocked) return;
   if (!$('modal').classList.contains('hidden')) closeSheet();
   else if (vols.open) showVols(false);
+  else if (sum.open) showSum(false);
   else if (edit && edit.armed) { edit.armed = ''; renderEditUi(); }
   else if (edit && edit.sel && edit.sel.length) { edit.sel = []; drawPins(); renderEditUi(); }
   else if (legendFocus) setLegend(legendFocus);
 });
-$('btn-edit').onclick = () => { if (vols.open) showVols(false); if (edit) leaveEdit(); else enterEdit(); };
+$('btn-edit').onclick = () => { if (vols.open) showVols(false); showSum(false); if (edit) leaveEdit(); else enterEdit(); };
 $('btn-closeall').onclick = closeAllCards;
 document.querySelectorAll('.legend [data-lg]').forEach(x => x.onclick = () => setLegend(x.dataset.lg));
 $('z-lbl').onclick = () => { ui.labels = ui.labels === false; saveUi(); render(); };
