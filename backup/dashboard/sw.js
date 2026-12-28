@@ -6,6 +6,8 @@
  * WHEN YOU CHANGE ANY DASHBOARD FILE: raise the number in VERSION below (for example to 0.2), then upload.
  * The laptop shows "A new version of the dashboard is ready" the next time it opens with internet.
  *
+ *  dashboard-0.13  27 Dec 2026 Daily report: one A4 page (needs back end v0.26).
+ *  dashboard-0.12.1 27 Dec 2026 Station Team Leader and Medical Team Leader (works with the old names too).
  *  dashboard-0.12  27 Dec 2026 One-day laptop pass and the offer to take over (needs back end v0.25). Someone else signing in erases the last person's copy.
  *  dashboard-0.11  24 Dec 2026 Left column: the top stays, two tabs. Summary and Check List (needs back end v0.23).
  *  dashboard-0.10  24 Dec 2026 Manage: the main Incident Commander, picked by name (needs back end v0.22).
@@ -29,7 +31,7 @@
  *  dashboard-0.1  14 Dec 2026  First version (Phase 4, Step 1: live view).
  */
 const PREFIX = /\/test\//.test(self.location.pathname) ? 'test-dashboard-' : 'backup-dashboard-';
-const VERSION = PREFIX + '0.12';
+const VERSION = PREFIX + '0.13';
 const FILES = ['./', 'index.html', 'map.svg', 'manifest.webmanifest', '../logo.png', '../icon-192.png', '../icon-512.png'];
 
 self.addEventListener('install', (e) => {

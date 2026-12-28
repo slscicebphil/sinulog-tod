@@ -375,6 +375,21 @@
   #vols .tag { font-size:11px; font-weight:600; } #vols .tag.warn, #vols .tag.minor { background:#ffdf9e; }
   #btn-vols.on { background:var(--slate); color:#fff; border-color:var(--slate); }
   /* Summary (v0.11): slate only, because green, blue and red mean station status */
+  #rep { position:absolute; inset:0; z-index:9; background:#fff; display:flex; flex-direction:column; padding:12px 16px 0; font-size:15px; }
+  #rep .vtop { display:flex; gap:10px; align-items:center; margin-bottom:8px; } #rep .vtop h2 { margin:0; font-size:20px; }
+  #rep-body { flex:1; min-height:0; display:flex; margin:0 -16px; border-top:1px solid var(--line); } #rep-side { width:370px; flex:none; overflow:auto; padding:10px 16px 40px; } #rep-view { flex:1; overflow:auto; background:#e2e8f0; padding:18px; }
+  #rep-side label { display:block; margin:12px 0 4px; font-size:14px; font-weight:600; } #rep-side label.check { display:flex; gap:8px; align-items:center; font-weight:400; } #rep-side input, #rep-side select { width:100%; box-sizing:border-box; } #rep-side label.check input { width:auto; margin:0; }
+  #rep-side textarea { width:100%; box-sizing:border-box; font:inherit; font-size:14px; padding:7px 9px; border:1px solid var(--line2); border-radius:7px; resize:vertical; } #rep-side .ri { display:grid; grid-template-columns:90px 1fr; gap:5px; margin:0 0 9px; } #rep-side .ri input { margin:0; } #rep-side .ri input:nth-child(n+3) { grid-column:1 / 3; }
+  #rep-page { width:210mm; height:296mm; box-sizing:border-box; overflow:hidden; margin:0 auto; background:#fff; color:#1f2937; padding:11mm 14mm 9mm; font:14.7px/1.32 Arial, Helvetica, sans-serif; display:flex; flex-direction:column; justify-content:space-between; gap:5px; box-shadow:0 4px 18px rgba(0,0,0,.18); }
+  #rep-page > * { flex:none; } #rep-page h1, #rep-page header h1 { margin:0; font-size:25px; line-height:1.15; color:#0f172a; display:block; white-space:normal; } #rep-page header::before, #rep-page header::after { display:none; } #rep-page h2 { margin:0 0 2px; font-size:15.5px; color:#0f172a; text-transform:none; letter-spacing:0; } #rep-page p { margin:0; } #rep-page .nr { color:#64748b; font-style:italic; font-weight:400; }
+  #rep-page header { display:flex; gap:14px; align-items:center; border-bottom:2px solid #334155; padding:0 0 7px; background:none; color:inherit; height:auto; position:static; } #rep-page header img { width:52px; height:52px; } #rep-page header > div:nth-child(2) { flex:1; } #rep-page header .r { text-align:right; font-size:13.4px; } #rep-page header .d { font-size:13.4px; }
+  #rep-page .cards { display:grid; grid-template-columns:repeat(4,1fr); background:#f1f5f9; padding:5px 0; margin:0; gap:0; } #rep-page .cards > div { padding:0 12px; border-left:1px solid #cbd5e1; background:none; border-radius:0; text-align:left; } #rep-page .cards > div:first-child { border-left:0; }
+  #rep-page .cards span, #rep-page .cards small { display:block; font-size:13.4px; color:#475569; } #rep-page .cards b { display:block; font-size:27px; line-height:1.15; color:#0f172a; } #rep-page .cards b.nr { font-size:16px; line-height:31px; color:#64748b; }
+  #rep-page .two { display:grid; grid-template-columns:1.6fr 1fr; gap:24px; } #rep-page .two.even { grid-template-columns:1fr 1fr; align-items:start; } #rep-page .two.three { grid-template-columns:1.15fr 1fr 1fr; align-items:start; gap:20px; } #rep-page .s { font-size:13.4px; color:#475569; }
+  #rep-page table { width:100%; border-collapse:collapse; font-size:13.4px; line-height:1.2; } #rep-page td, #rep-page th { padding:1.4px 8px 1.4px 0; text-align:left; vertical-align:top; border-bottom:1px solid #cbd5e1; } #rep-page th { color:#475569; font-weight:600; border-bottom-color:#334155; } #rep-page .n { text-align:right; padding-right:0; } #rep-page .tot td { font-weight:700; border-bottom:0; } #rep-page .inc td { overflow-wrap:anywhere; } #rep-page .inc th:nth-child(1) { width:11%; } #rep-page .inc th:nth-child(2) { width:16%; } #rep-page .inc th:nth-child(3) { width:32%; }
+  #rep-page .bars { display:grid; grid-template-columns:repeat(var(--n),1fr); gap:6px; align-items:end; text-align:center; font-size:13px; } #rep-page .bars span, #rep-page .bars small { display:block; } #rep-page .bars i { display:block; background:#94a3b8; border-bottom:1px solid #334155; min-height:1px; } #rep-page .bars .on i { background:#334155; } #rep-page .bars .on span { font-weight:700; } #rep-page .bars small { font-size:12.5px; color:#475569; white-space:nowrap; letter-spacing:-.2px; }
+  #rep-page footer { display:grid; grid-template-columns:1fr 1.2fr 1.2fr; gap:18px; border-top:1px solid #cbd5e1; padding-top:6px; font-size:13.4px; } #rep-page footer .r { text-align:right; color:#475569; overflow-wrap:anywhere; }
+  @media print { @page { size:A4; margin:0; } html, body { height:auto !important; overflow:visible !important; background:#fff !important; } body > *:not(#app), #app > *:not(#rep), #rep .vtop, #rep-side { display:none !important; } #app, #rep, #rep-body, #rep-view { display:block !important; position:static !important; padding:0 !important; margin:0 !important; border:0 !important; background:#fff !important; overflow:visible !important; height:auto !important; } #rep.hidden { display:none !important; } #rep-page { box-shadow:none; margin:0; -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
   #sum { position:absolute; inset:0; z-index:9; background:#fff; display:flex; flex-direction:column; padding:12px 16px 0; font-size:15px; }
   #sum .vtop { display:flex; gap:10px; align-items:center; margin-bottom:8px; } #sum .vtop h2 { margin:0; font-size:20px; }
   #sum .stabs { display:flex; gap:6px; margin-left:10px; } #sum .stabs button.on, #btn-sum.on { background:var(--slate); color:#fff; border-color:var(--slate); }
@@ -491,6 +506,7 @@
   <button id="m-cards">Spare ID cards…</button>
   <button id="m-manage">Manage…</button>
   <button id="m-pass">One-day laptop pass…</button>
+  <button id="m-rep">Daily report…</button>
   <button id="m-problems">Problems</button>
   <button id="m-guide">How this works</button>
   <button id="m-signout">Sign out</button>
@@ -514,6 +530,10 @@
       <span class="muted" style="font-size:12px">Green = timed in · Grey = not on duty · Amber = needs attention</span><button id="v-x">Back to the map</button></div>
     <div id="v-chips"></div>
     <div class="vwrap"><table><thead id="v-head"></thead><tbody id="v-body"></tbody></table></div>
+  </div>
+  <div id="rep" class="hidden tvhide">
+    <div class="vtop"><h2>Daily report</h2><span style="flex:1"></span><button class="dark" id="rep-print">Print or save as PDF</button><button id="rep-r">Refresh the numbers</button><button id="rep-x">Back to the map</button></div>
+    <div id="rep-body"><div id="rep-side"></div><div id="rep-view"><article id="rep-page"></article></div></div>
   </div>
   <div id="sum" class="hidden tvhide">
     <div class="vtop"><h2>Summary</h2><div class="stabs" id="sum-tabs"></div><span style="flex:1"></span><button id="sum-r">Refresh</button><button id="sum-x">Back to the map</button></div>
@@ -589,7 +609,7 @@ const CONFIG = {
   WEB_APP: 'https://script.google.com/macros/s/AKfycbyYD7UyaVeV6Km1BFu1POt8jVd4TJpRorzKcqAxwfVU3-_SEsuazD58SCJErMBPUfAVMg/exec',
   CLIENT_ID: '555116379546-kisdasve1n194vkejhlfo8dobt02fq09.apps.googleusercontent.com'
 };
-const APP_VERSION = '0.12';
+const APP_VERSION = '0.13';
 const TEST = /[?&]test\b/.test(location.search) || /\/test\//.test(location.pathname);
 const TV = /[?&]tv\b/.test(location.search);
 const API_URL = TEST ? CONFIG.WEB_APP_TEST : CONFIG.WEB_APP;
@@ -757,7 +777,7 @@ function peopleNow() {
       d.ids.forEach(id => set(id, { state: 'Deployed', place: 'BASE', team: '', teamRole: '', role: baseText(role, d.lead) }));
     } else if (o.action === 'callBack') set(d.id, { state: BASE_STATE, place: 'BASE', role: '', team: '' });
     else if (o.action === 'callBackAll') list.filter(p => p.state === 'Deployed' && p.place === d.code).forEach(p => set(p.id, { state: BASE_STATE, place: 'BASE', role: '', team: '' }));
-    else if (o.action === 'moveAll') list.filter(p => p.state === 'Deployed' && p.place === d.from).forEach(p => set(p.id, { place: d.to }));
+    else if (o.action === 'moveAll') list.filter(p => p.state === 'Deployed' && p.place === d.from).forEach(p => set(p.id, { place: d.to, role: roleAt(places()[d.to], p.role) }));
     else if (o.action === 'standby') {                 // v0.4.2: Standby Teams on the laptop first
       const tp = teamPlace(d.team), p = find(d.id);
       if (p && p.state === 'Deployed' && p.role === 'Support' && p.place === tp) set(d.id, { team: d.team, teamRole: d.role || 'Member' });
@@ -821,6 +841,18 @@ function alertsOf(b) {
   return out;
 }
 const places = () => (data && data.places) || {};
+/**
+ * v0.12.1: the leaders of a station are the Station Team Leader and the Medical Team Leader; positions and Base teams keep Team Leader.
+ * The tracker says which names a place uses, so this page works with the old and the new names.
+ */
+const TL_NAMES = ['Team Leader', 'Station Team Leader'], ATL_NAMES = ['Assistant Team Leader', 'Medical Team Leader'];
+const leadKind = (r) => TL_NAMES.indexOf(r) !== -1 ? 'TL' : ATL_NAMES.indexOf(r) !== -1 ? 'ATL' : '';
+const leadRoles = (p) => ((p && p.roles) || []).filter(leadKind);
+/** The same leader role, as it is called at this place (a place without it: the name is left as it is). */
+const roleAt = (p, r) => { const k = leadKind(r); return (k && leadRoles(p).find(x => leadKind(x) === k)) || r; };
+const newNames = () => !Object.values(places()).some(p => p.type === 'Station' && leadRoles(p).some(x => x === TL_NAMES[0] || x === ATL_NAMES[0]));
+const leadName = (kind, type) => (kind === 'TL' ? TL_NAMES : ATL_NAMES)[type === 'Station' && newNames() ? 1 : 0];
+const roleOrder = (r) => ({ TL: 0, ATL: 1 })[leadKind(r)] === undefined ? (r === 'Support' ? 3 : 2) : ({ TL: 0, ATL: 1 })[leadKind(r)];
 const boardOf = (code) => ((data && data.board) || []).find(b => b.code === code);
 const statusOf = (code) => { const o = queue.ops.filter(x => x.action === 'status' && x.data.code === code).pop(); if (o) return o.data.status;
   const b = boardOf(code); return b ? b.status : (places()[code] && places()[code].type === 'Base' ? 'Base' : 'Inactive'); };
@@ -1304,13 +1336,12 @@ function renderCard(code, box) {
   const b = boardOf(code) || { standbyTeams: [], alerts: [] };
   const st = statusOf(code);
   const isBase = p.type === 'Base';
-  const order = { 'Team Leader': 0, 'Assistant Team Leader': 1, Member: 2, Support: 3 };
   const here = live().filter(q => isBase ? q.state === BASE_STATE : q.state === 'Deployed' && q.place === code)
-    .sort((x, y) => ((order[x.role] == null ? 2 : order[x.role]) - (order[y.role] == null ? 2 : order[y.role])) || (person(x.id).name || '').localeCompare(person(y.id).name || ''));
+    .sort((x, y) => (roleOrder(x.role) - roleOrder(y.role)) || (person(x.id).name || '').localeCompare(person(y.id).name || ''));
   const lines = here.map(q => `<tr><td>${esc(isBase ? 'At Base' : q.role || 'Member')}</td><td><a href="#" data-id="${esc(q.id)}" draggable="true">${esc(person(q.id).name || q.name)}</a>${isDoctor(person(q.id)) ? ' <span class="tag doc">Doctor</span>' : ''}${q.pending ? '<span class="pend">waiting</span>' : ''}${isBase ? '' : ` <button class="dots" data-dots="${esc(q.id)}" data-tip="Move, change role or time out" style="padding:0 7px">⋯</button>`}</td></tr>`);
   // v0.4.3: a missing leader shows in red once people are there (decided by Fritz 16 Dec)
-  if (!isBase && st !== 'Occupied') ['Assistant Team Leader', 'Team Leader'].forEach(r => {
-    if ((p.roles || []).indexOf(r) !== -1 && !here.some(q => q.role === r)) lines.unshift(here.length ? `<tr class="warnrow"><td>${r}</td><td>No ${r} yet: use Edit roles</td></tr>` : `<tr><td>${r}</td><td>—</td></tr>`);
+  if (!isBase && st !== 'Occupied') leadRoles(p).slice().sort((x, y) => roleOrder(y) - roleOrder(x)).forEach(r => {
+    if (!here.some(q => q.role === r)) lines.unshift(here.length ? `<tr class="warnrow"><td>${r}</td><td>No ${r} yet: use Edit roles</td></tr>` : `<tr><td>${r}</td><td>—</td></tr>`);
   });
   const pills = [`<span class="status s-${esc(st)}">${esc(st)}</span>`];
   if (!isBase) pills.push(`<span class="pill" style="background:var(--band)">${here.length}${p.max ? ' of ' + p.max + ' max' : ''}${p.min ? ' · min ' + p.min : ''}</span>`);
@@ -1322,7 +1353,7 @@ function renderCard(code, box) {
     : '';
   const waitingStatus = queue.ops.some(o => o.action === 'status' && o.data.code === code);
   const teams = teamsNow().filter(t => t.place === code);
-  const roleOpts = (p.roles || []).filter(r => r === 'Team Leader' || r === 'Assistant Team Leader').concat(['Member']);
+  const roleOpts = leadRoles(p).concat(['Member']);
   const teamHtml = teams.map(t => {
     const ti = teamInfo(t);
     return `<div style="margin-top:8px;padding:8px;background:var(--band);border-radius:8px;font-size:13px"><b>${esc(t.label)}</b>
@@ -1381,14 +1412,13 @@ function renderTvCard(code, box) {
   const b = boardOf(code) || { standbyTeams: [], alerts: [] };
   const st = statusOf(code);
   const isBase = p.type === 'Base';
-  const order = { 'Team Leader': 0, 'Assistant Team Leader': 1, Member: 2, Support: 3 };
-  const byRole = (x, y) => ((order[x.role] == null ? 2 : order[x.role]) - (order[y.role] == null ? 2 : order[y.role])) || (person(x.id).name || '').localeCompare(person(y.id).name || '');
+  const byRole = (x, y) => (roleOrder(x.role) - roleOrder(y.role)) || (person(x.id).name || '').localeCompare(person(y.id).name || '');
   const here = live().filter(q => isBase ? q.state === BASE_STATE : q.state === 'Deployed' && q.place === code).sort(byRole);
   const dur = (t) => { const m = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
   const since = (q) => q.since ? `<div class="muted" style="font-size:.8em">${isBase ? 'at Base' : 'here'} since ${hhmm(q.since)} · ${dur(q.since)}</div>` : '';
   const nameCell = (q) => esc(person(q.id).name || q.name) + (isDoctor(person(q.id)) ? ' <span class="tag doc">Doctor</span>' : '');
   const lines = here.map(q => `<tr><td>${esc(isBase ? 'At Base' : q.role || 'Member')}</td><td>${nameCell(q)}${since(q)}</td></tr>`);
-  if (!isBase && st !== 'Occupied' && (p.roles || []).indexOf('Team Leader') !== -1 && !here.some(q => q.role === 'Team Leader')) lines.unshift('<tr><td>Team Leader</td><td>—</td></tr>');
+  if (!isBase && st !== 'Occupied' && leadRoles(p).some(r => leadKind(r) === 'TL') && !here.some(q => leadKind(q.role) === 'TL')) lines.unshift('<tr><td>' + roleAt(p, 'Team Leader') + '</td><td>—</td></tr>');
   const teams = teamsNow().filter(t => t.place === code).map(t => {
     // Standby members, plus Support volunteers already here who were named to this team (v0.12 teamRole)
     const mem = live().filter(q => q.team === t.id && (q.state === 'On Standby' || q.state === 'Deployed')).sort(byRole);
@@ -1922,13 +1952,14 @@ function removePlaceFlow(code) {
 /** Add a place (code = blank) or change one. Base: only its description. */
 function placeForm(code) {
   const pl = places(), p = code ? pl[code] : null, isNew = !p, base = !!p && p.type === 'Base';
-  const roles = p ? p.roles || [] : ['Team Leader', 'Assistant Team Leader'];
+  const type = p ? p.type : 'Station', has = (k) => !p || leadRoles(p).some(r => leadKind(r) === k);
+  const an = (k, t) => (k === 'ATL' && leadName(k, t) === ATL_NAMES[0] ? 'an ' : 'a ') + leadName(k, t);
   openSheet(`<h2>${isNew ? 'Add a place' : esc(p.label + ' · ' + p.name)}</h2>
     ${isNew ? '<label>Type *</label><select id="pf-type"><option>Station</option><option>Position</option></select>' : ''}
     ${base ? '' : `<label>Name *</label><input id="pf-name" maxlength="40" value="${esc(p ? p.name : '')}" placeholder="e.g. Station 9 or Spotter 5" autocomplete="off">
     <label>Short label on the pin${isNew ? ' (also its code)' : ''}</label><input id="pf-label" maxlength="8" value="${esc(p ? p.label : '')}" placeholder="e.g. S9 or SP5" autocomplete="off">
-    <label class="check"><input type="checkbox" id="pf-tl"${roles.includes('Team Leader') ? ' checked' : ''}> Has a Team Leader</label>
-    <label class="check"><input type="checkbox" id="pf-atl"${roles.includes('Assistant Team Leader') ? ' checked' : ''}> Has an Assistant Team Leader</label>
+    <label class="check"><input type="checkbox" id="pf-tl"${has('TL') ? ' checked' : ''}> <span>Has <span id="pf-tln">${an('TL', type)}</span></span></label>
+    <label class="check"><input type="checkbox" id="pf-atl"${has('ATL') ? ' checked' : ''}> <span>Has <span id="pf-atln">${an('ATL', type)}</span></span></label>
     <div style="display:flex;gap:10px"><div style="flex:1"><label>Min team size</label><input id="pf-min" type="number" min="0" value="${p && p.min ? p.min : ''}"></div>
     <div style="flex:1"><label>Max volunteers</label><input id="pf-max" type="number" min="0" value="${p && p.max ? p.max : ''}"></div></div>
     <div style="display:flex;gap:10px"><div style="flex:1"><label>Chairs (usual number)</label><input id="pf-chairs" type="number" min="0" value="${p && p.chairs ? p.chairs : ''}"></div>
@@ -1937,7 +1968,7 @@ function placeForm(code) {
     ${isNew ? '<p class="muted" style="font-size:12px">Only stations can be Occupied. After adding, place its pin on the map.</p>' : ''}
     <p class="err hidden" id="pf-err"></p>
     <div class="actions"><button class="dark" id="pf-save">${isNew ? 'Add place' : 'Save'}</button><button id="pf-x">Cancel</button></div>`);
-  if (isNew) $('pf-type').onchange = () => { const st = $('pf-type').value === 'Station'; $('pf-tl').checked = st; $('pf-atl').checked = st; };
+  if (isNew) $('pf-type').onchange = () => { const st = $('pf-type').value === 'Station'; $('pf-tl').checked = st; $('pf-atl').checked = st; $('pf-tln').textContent = an('TL', $('pf-type').value); $('pf-atln').textContent = an('ATL', $('pf-type').value); };
   $('pf-x').onclick = closeSheet;
   $('pf-save').onclick = async (e) => {
     const err = (m) => { $('pf-err').textContent = m; $('pf-err').classList.remove('hidden'); };
@@ -1946,7 +1977,7 @@ function placeForm(code) {
       d.name = $('pf-name').value.trim().replace(/\s+/g, ' ');
       if (!d.name) return err('Type a name.');
       d.label = $('pf-label').value.trim();
-      d.roles = [$('pf-tl').checked && 'Team Leader', $('pf-atl').checked && 'Assistant Team Leader'].filter(Boolean);
+      d.roles = [$('pf-tl').checked && leadName('TL', isNew ? $('pf-type').value : p.type), $('pf-atl').checked && leadName('ATL', isNew ? $('pf-type').value : p.type)].filter(Boolean);
       d.min = $('pf-min').value; d.max = $('pf-max').value; d.chairs = $('pf-chairs').value; d.beds = $('pf-beds').value;
     }
     if (isNew) {
@@ -2234,7 +2265,7 @@ function teamInfo(t) {
   const mem = live().filter(q => q.team === t.id && (q.state === 'On Standby' || q.state === 'Deployed'));
   const roleIn = (q) => q.state === 'Deployed' ? (q.teamRole || 'Member') : (q.role || 'Member');
   const size = mem.length, min = Math.max(pl.min || 0, size ? 0 : 1);
-  const missing = ['Team Leader', 'Assistant Team Leader'].filter(r => (pl.roles || []).indexOf(r) !== -1 && !mem.some(q => roleIn(q) === r));
+  const missing = leadRoles(pl).filter(r => !mem.some(q => roleIn(q) === r));
   const parts = [];
   if (min && size < min) parts.push(size + ' of ' + min);
   if (missing.length) parts.push('needs ' + missing.join(' and '));
@@ -2333,7 +2364,7 @@ function setAsTeam(lineup, label) {
   const id = newTeamId(lineup.to), pl = places()[lineup.to];
   queue.ops.push(mkOp('createTeam', { for: lineup.to, id }, 'New Standby Team for ' + pl.name));
   lineup.ids.forEach((pid, i) => {
-    const role = ['Team Leader', 'Assistant Team Leader'].indexOf(lineup.roles[i]) !== -1 ? lineup.roles[i] : 'Member';
+    const role = leadKind(lineup.roles[i]) ? roleAt(pl, lineup.roles[i]) : 'Member';
     queue.ops.push(mkOp('standby', { id: pid, team: id, role }, person(pid).name + ' to the new Standby Team'));
   });
   saveQueue(); closeSheet(); render();
@@ -2718,7 +2749,7 @@ const roleChoices = (code) => {
   const p = places()[code];
   if (!p) return ['Member'];
   if (statusOf(code) === 'Occupied') return ['Support'];
-  return (p.roles || []).filter(r => r === 'Team Leader' || r === 'Assistant Team Leader').concat(['Member']);
+  return leadRoles(p).concat(['Member']);
 };
 const sendable = () => Object.keys(places()).filter(k => places()[k].active && places()[k].type !== 'Base' && ['Active', 'Occupied'].indexOf(statusOf(k)) !== -1)
   .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
@@ -2733,7 +2764,7 @@ function deployCheck(ids, roles, to) {
   const pl = places()[to], st = statusOf(to);
   if (!pl) return { error: 'Unknown place.' };
   if (st === 'Inactive') return { error: pl.name + ' is Inactive today.' };
-  roles = roles.slice();
+  roles = roles.map(r => roleAt(pl, r));
   const already = live().filter(q => q.state === 'Deployed' && q.place === to && ids.indexOf(q.id) === -1);
   const total = already.length + ids.length, problems = [];
   if (st === 'Occupied') {
@@ -2749,7 +2780,7 @@ function deployCheck(ids, roles, to) {
   const placed = already.map(q => ({ id: q.id, role: q.role }));
   for (let i = 0; i < roles.length; i++) {
     const r = roles[i];
-    if (r === 'Team Leader' || r === 'Assistant Team Leader') {
+    if (leadKind(r)) {
       if ((pl.roles || []).indexOf(r) === -1) return { error: pl.name + ' has no ' + r + ' role.' };
       const t = placed.find(x => x.role === r);
       if (t) return { error: r + ' is already ' + person(t.id).name + '.' };
@@ -2758,8 +2789,8 @@ function deployCheck(ids, roles, to) {
   }
   // v0.4.3 (bug found by Fritz 16 Dec): the first team at an empty station needs its leaders
   if (st !== 'Occupied' && !already.length) {
-    ['Team Leader', 'Assistant Team Leader'].forEach(r => {
-      if ((pl.roles || []).indexOf(r) !== -1 && !placed.some(x => x.role === r)) problems.push('No ' + r + ' in this team: set one with the role list');
+    leadRoles(pl).forEach(r => {
+      if (!placed.some(x => x.role === r)) problems.push('No ' + r + ' in this team: set one with the role list');
     });
   }
   return { problems, roles };
@@ -2777,9 +2808,9 @@ function tryMoveAll(from, to, label) {
   live().filter(q => q.state === 'Deployed' && q.place === to).forEach(q => { taken[q.role] = true; });
   const roles = here.map(q => {
     if (occupied) return 'Support';
-    const r = q.role === 'Support' ? 'Member' : q.role;
-    if ((r === 'Team Leader' || r === 'Assistant Team Leader') && ((dest.roles || []).indexOf(r) === -1 || taken[r])) return 'Member';
-    if (r === 'Team Leader' || r === 'Assistant Team Leader') taken[r] = true;
+    const r = q.role === 'Support' ? 'Member' : roleAt(dest, q.role);
+    if (leadKind(r) && ((dest.roles || []).indexOf(r) === -1 || taken[r])) return 'Member';
+    if (leadKind(r)) taken[r] = true;
     return r || 'Member';
   });
   const ids = here.map(q => q.id);
@@ -2793,7 +2824,7 @@ function setTeamRole(teamId, id, role) {
   const t = teamsNow().find(x => x.id === teamId);
   if (!t) return;
   const ti = teamInfo(t);
-  const other = (role === 'Team Leader' || role === 'Assistant Team Leader') && ti.mem.find(q => q.id !== id && ti.roleIn(q) === role);
+  const other = leadKind(role) && ti.mem.find(q => q.id !== id && ti.roleIn(q) === role);
   if (other) { toast(role + ' is already ' + person(other.id).name + '. Change theirs first.'); render(); return; }
   pushOp('standby', { id, team: teamId, role }, person(id).name + ': ' + role + ' in ' + t.label);
   toast(person(id).name + ' is now ' + role + ' in ' + t.label + '.');
@@ -2964,7 +2995,7 @@ function addToTeam(team) {
   const base = live().filter(q => q.state === BASE_STATE || (q.state === 'Deployed' && q.place === t.place && q.role === 'Support'))
     .sort((a, b) => (person(a.id).name || '').localeCompare(person(b.id).name || ''));
   if (!base.length) { toast('Nobody is At Base.'); return; }
-  const roles = (places()[t.place].roles || []).filter(r => r === 'Team Leader' || r === 'Assistant Team Leader').concat(['Member']);
+  const roles = leadRoles(places()[t.place]).concat(['Member']);
   openSheet(`<h2>Add to ${esc(t.label)}</h2><input id="at-q" placeholder="Filter by name or ID" autocomplete="off">
     <div class="pick" id="at-list">${base.map(q => `<div class="row" data-id="${esc(q.id)}"><span class="nm">${esc(person(q.id).name)}${q.state === 'Deployed' ? ' <small class="muted">(Support there)</small>' : ''}</span><select>${roles.map(r => `<option${r === 'Member' ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select><button>Add</button></div>`).join('')}</div>
     <div class="actions"><button class="dark" id="at-x">Done</button></div>`);
@@ -2972,7 +3003,7 @@ function addToTeam(team) {
   $('at-q').oninput = () => { const v = $('at-q').value.trim().toLowerCase(); $('at-list').querySelectorAll('[data-id]').forEach(r => r.classList.toggle('hidden', !!v && !r.textContent.toLowerCase().includes(v))); };
   $('at-list').querySelectorAll('[data-id]').forEach(r => r.querySelector('button').onclick = () => {
     const role = r.querySelector('select').value, ti = teamInfo(t);
-    const other = (role === 'Team Leader' || role === 'Assistant Team Leader') && ti.mem.find(q => ti.roleIn(q) === role);
+    const other = leadKind(role) && ti.mem.find(q => ti.roleIn(q) === role);
     if (other) { toast(role + ' is already ' + person(other.id).name + '.'); return; }
     pushOp('standby', { id: r.dataset.id, team, role }, person(r.dataset.id).name + ' to ' + t.label);
     toast(person(r.dataset.id).name + ' added to ' + t.label + '.');
@@ -3294,7 +3325,7 @@ function pinTip(code) {
 function editRoles(code) {
   const p = places()[code];
   const here = live().filter(q => q.state === 'Deployed' && q.place === code);
-  const opts = (p.roles || []).filter(r => r === 'Team Leader' || r === 'Assistant Team Leader').concat(['Member']);
+  const opts = leadRoles(p).concat(['Member']);
   const cur = {}; here.forEach(q => cur[q.id] = opts.indexOf(q.role) !== -1 ? q.role : 'Member');
   const draw = () => {
     $('er-list').innerHTML = here.map(q => `<tr><td><select data-who="${esc(q.id)}" style="width:auto">${opts.map(r => `<option${cur[q.id] === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></td><td>${esc(person(q.id).name)}</td></tr>`).join('');
@@ -3416,7 +3447,7 @@ function showVols(open) {
   if (open) $('v-q').focus();
 }
 if (!TV) {
-  $('btn-vols').onclick = () => showVols(!vols.open);
+  $('btn-vols').onclick = () => { showRep(false); showVols(!vols.open); };
   $('v-x').onclick = () => showVols(false);
   $('v-q').oninput = renderVols;
 }
@@ -4070,7 +4101,7 @@ function sumChecks(d, n) {
     }).join('');
 }
 if (!TV) {
-  $('btn-sum').onclick = () => showSum(!sum.open);
+  $('btn-sum').onclick = () => { showRep(false); showSum(!sum.open); };
   $('sum-x').onclick = () => showSum(false);
   $('sum-r').onclick = () => sumLoad();
 }
@@ -4104,6 +4135,7 @@ function eraseCopy() {
   ['auth', 'session', 'data', 'draft', 'noteHist', 'summary', 'who'].forEach(store.del);
   auth = null; session = null; data = null; byId = {}; who = null; noteHist = []; noteAll = null; freshNow = null; settling = {}; lp = null; mg = null; mgRun = null; mgCredential = null;
   sum.open = false; sum.data = null; $('sum').classList.add('hidden'); $('sum-body').innerHTML = '';
+  rep = { open: false, date: '', data: null, busy: false, error: '' }; $('rep').classList.add('hidden'); $('rep-side').innerHTML = ''; $('rep-page').innerHTML = '';     // v0.13: what was typed stays, for the next officer
   edit = null; cards = []; vols.open = false; $('v-q').value = ''; $('v-body').innerHTML = ''; $('hq').value = ''; $('hres').innerHTML = ''; $('q').value = ''; $('results').innerHTML = ''; $('cards').innerHTML = '';
   closeBell(); if ($('notepop')) $('notepop').innerHTML = ''; hideOffer(); if ($('pass-pill')) $('pass-pill').classList.add('hidden');
   document.querySelectorAll('.llist').forEach(x => { x.innerHTML = ''; });
@@ -4182,7 +4214,7 @@ function sure(title, text, okLabel) {
 // ---- What the person with the pass sees
 function renderPass() {
   const p = isPass();
-  $('btn-edit').classList.toggle('hidden', p); $('m-manage').classList.toggle('hidden', p); $('m-pass').classList.toggle('hidden', !passReady());
+  $('btn-edit').classList.toggle('hidden', p); $('m-manage').classList.toggle('hidden', p); $('m-pass').classList.toggle('hidden', !passReady()); $('m-rep').classList.toggle('hidden', p || !repReady());
   let b = $('pass-pill');
   if (!b) { b = document.createElement('span'); b.id = 'pass-pill'; b.className = 'pill warn tvhide'; b.dataset.tip = 'One-day laptop pass. An officer can end it, or take over the laptop.'; $('waiting').before(b); }
   b.classList.toggle('hidden', !p); if (p) b.textContent = who.name + ' · pass until 11:59 PM';
@@ -4328,6 +4360,107 @@ if (!TV) {
   }, 5000);
 }
 // ======================= end v0.12 =======================
+// ======================= v0.13: Daily report (asked for by Fritz, needed on 7 January 2027; needs back end v0.26) =======================
+// One A4 page for the founder and the CEO of SLSCI. The numbers come from the tracker (Report.gs), read only. What people type stays on this
+// laptop and is never sent to the tracker. An empty box prints "Not recorded", never 0. Not for a person with the one-day pass.
+let rep = { open: false, date: '', data: null, busy: false, error: '' };
+const repReady = () => { const v = String((data && data.version) || '0').split('.').map(Number); return v[0] > 0 || (v[1] || 0) >= 26; };
+/** The boxes to fill in: [key, label, hint, most characters]. */
+const REP_BOXES = [['overall', 'How the day went, in one or two sentences', 'Example: All stations were staffed until the last mass ended. One minor issue at Station 5.', 260],
+  ['patients', 'Patients assisted (number)', 'Total for the day, from the patient sheets', 4], ['hospital', 'Taken to hospital (number)', 'Of those patients', 4],
+  ['cases', 'What the patients had, in totals only', 'Example: 4 dizziness, 3 minor wounds, 1 high blood pressure', 170],
+  ['supplies', 'Supplies used or running low', 'Example: 12 bottles of water, 2 rolls of gauze. Low on gloves', 170], ['expenses', 'Expenses', 'Example: PHP 850, water and ice', 120],
+  ['remarks', 'Remarks', 'Anything else they should know', 220], ['needed', 'Needed from the founder or CEO', 'What, and by when. Type None if nothing is needed', 200], ['nextnote', 'Next duty day: plans or changes', 'Example: larger crowd expected', 130],
+  ['preparedBy', 'Prepared by', 'Name and position', 60]];
+const repKey = () => 'report.' + rep.date;
+const repDraft = () => store.get(repKey(), { v: {}, by: {}, inc: [] });
+function repSay(k, v) {
+  const d = repDraft(); d.v[k] = v; if (v) d.by[k] = repMe(); else delete d.by[k]; store.set(repKey(), d); repPage();
+}
+/** Who is typing: the signed-in officer's name, else their email. */
+function repMe() { return (rep.data && rep.data.me) || (who && who.email) || (data && data.officer) || ''; }
+const repDay = (d) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(d + 'T00:00:00Z')).replace(/^(\w+) /, '$1, ');
+const repN = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
+
+function showRep(open) {
+  if (!open && !rep.open) return;
+  if (open && noPass()) return;
+  if (open && edit) { toast('Finish Edit Mode first (Save and lock, or leave it).'); return; }
+  if (open && !repReady()) { toast('The daily report needs the newer tracker version (0.26).'); return; }
+  if (open) { if (vols.open) showVols(false); showSum(false); }
+  rep.open = open; $('rep').classList.toggle('hidden', !open);
+  if (open) { if (!rep.date) rep.date = todayYmd(); renderRep(); repLoad(); }
+}
+async function repLoad() {
+  if (!online()) { rep.error = navigator.onLine ? 'Sign in again to get the numbers.' : 'No internet. The report needs the tracker\'s numbers.'; renderRep(); return; }
+  const day = rep.date; rep.busy = true; rep.error = ''; rep.data = null; renderRep();
+  try {
+    if (pendingCount()) await sendWaiting();                             // what this laptop did counts too
+    const d = await call('dailyReport', { date: day }, 60000);
+    if (rep.date === day) rep.data = d;
+  } catch (e) { if (rep.date === day) rep.error = e.message.replace(/\.?$/, '.'); }
+  if (rep.date === day) { rep.busy = false; renderRep(); }
+}
+function renderRep() {
+  if (!rep.open) return;
+  const d = rep.data, dr = repDraft(), days = (d && d.days) || ((data && data.dutyDays) || []).filter(x => x.ymd <= todayYmd());
+  const list = days.some(x => x.ymd === rep.date) ? days : days.concat([{ ymd: rep.date, title: repDay(rep.date) }]);
+  const box = ([k, l, hint, max]) => `<label for="rp-${k}">${esc(l)}</label>${max > 60 ? `<textarea id="rp-${k}" data-rk="${k}" rows="2" maxlength="${max}" placeholder="${esc(hint)}">${esc(dr.v[k] || '')}</textarea>` : `<input id="rp-${k}" data-rk="${k}" maxlength="${max}" ${max < 10 ? 'inputmode="numeric"' : ''} placeholder="${esc(hint)}" value="${esc(dr.v[k] || '')}" autocomplete="off">`}`;
+  $('rep-side').innerHTML = `<label for="rp-day">Which day?</label><select id="rp-day">${list.map(x => `<option value="${x.ymd}"${x.ymd === rep.date ? ' selected' : ''}>${esc(x.title)}</option>`).join('')}</select>
+    ${rep.busy ? '<p class="muted">Getting the numbers…</p>' : ''}${rep.error ? `<p class="err">${esc(rep.error)}</p>` : ''}
+    ${d ? d.notes.map(n => `<div class="note warn">${esc(n)}</div>`).join('') : ''}<div id="rep-fit"></div>
+    <p class="muted" style="font-size:13px;margin:10px 0 0">The numbers of volunteers, hours and places come from the tracker. Fill in the rest. <b>Never type a patient's name.</b> What you type stays on this laptop. An empty box prints “Not recorded”.</p>
+    ${REP_BOXES.slice(0, 4).map(box).join('')}
+    <label>Incidents (up to 3)</label>${[0, 1, 2].map(i => { const x = dr.inc[i] || {}; const f = (k, h, m) => `<input data-ri="${i}" data-rf="${k}" maxlength="${m}" placeholder="${h}" aria-label="Incident ${i + 1}: ${h}" value="${esc(x[k] || '')}" autocomplete="off">`;
+      return `<div class="ri">${f('time', 'Time', 9)}${f('place', 'Place', 22)}${f('what', 'What happened (no names)', 70)}${f('done', 'What was done, and the result', 90)}</div>`; }).join('')}
+    <label class="check"><input type="checkbox" id="rp-none"${dr.v.noInc ? ' checked' : ''}> There were no incidents</label>
+    ${REP_BOXES.slice(4).map(box).join('')}`;
+  $('rp-day').onchange = () => { rep.date = $('rp-day').value; repLoad(); };
+  $('rep-side').querySelectorAll('[data-rk]').forEach(e => e.oninput = () => repSay(e.dataset.rk, e.value.trim()));
+  $('rep-side').querySelectorAll('[data-ri]').forEach(e => e.oninput = () => {
+    const z = repDraft(), i = +e.dataset.ri; for (let j = 0; j <= i; j++) z.inc[j] = z.inc[j] || {};
+    z.inc[i][e.dataset.rf] = e.value.trim(); const any = z.inc.some(x => x && Object.values(x).some(Boolean));
+    if (any) { z.by.inc = repMe(); delete z.v.noInc; $('rp-none').checked = false; } else delete z.by.inc; store.set(repKey(), z); repPage();
+  });
+  $('rp-none').onchange = () => { if ($('rp-none').checked && repDraft().inc.some(x => x && Object.values(x).some(Boolean))) { $('rp-none').checked = false; toast('Empty the incident boxes first.'); return; } repSay('noInc', $('rp-none').checked ? 'yes' : ''); };
+  $('rep-print').disabled = !d; repPage();
+}
+/** The A4 page itself. */
+function repPage() {
+  const d = rep.data, z = repDraft(), v = z.v;
+  if (!d) { $('rep-page').innerHTML = ''; return; }
+  const none = '<span class="nr">Not recorded</span>', t = (k) => v[k] ? esc(v[k]) : none, time = (x) => x ? hhmm(x) : '';
+  const h2 = (x) => `<h2>${esc(x)}</h2>`, short = (h) => (h % 12 || 12) + ' ' + (h < 12 ? 'AM' : 'PM');
+  const st = d.places.filter(p => p.type === 'Station'), po = d.places.filter(p => p.type !== 'Station');
+  const ic = (d.roles.find(r => r[0] === 'Incident Commander') || [0, []])[1], max = Math.max(1, ...d.byHour.map(x => x[1])), peakAt = d.byHour.findIndex(x => x[1] === d.peak.n);
+  const card = (l, n, s) => `<div><span>${l}</span><b${n === null ? ' class="nr"' : ''}>${n === null ? 'Not recorded' : esc(n)}</b><small>${s}</small></div>`;
+  const before = d.before === null ? '&nbsp;' : d.total === d.before ? 'The same as the duty day before' : repN(Math.abs(d.total - d.before), (d.total > d.before ? 'more' : 'fewer') + ' than the duty day before', (d.total > d.before ? 'more' : 'fewer') + ' than the duty day before');
+  const gaps = [].concat(...d.places.map(p => p.never ? [`${p.name} never had its minimum of ${p.min} (most: ${p.most})`] : p.gaps.slice(0, 2).map(g => `${p.name} had ${g.least} of its minimum ${p.min} ${g.end ? 'from ' + time(g.from) + ' until it closed' : 'from ' + time(g.from) + ' to ' + time(g.to)}`)));
+  const pl = (p) => `<tr><td>${esc(p.name)}</td><td>${time(p.from)} to ${p.sure ? time(p.to) : 'end of duty'}</td><td class="n">${p.most}</td></tr>`;
+  const tab = (l) => `<table><thead><tr><th>Place</th><th>Staffed</th><th class="n">Most at once</th></tr></thead><tbody>${l.map(pl).join('')}</tbody></table>`;
+  const half = Math.ceil(d.places.length / 2), inc = z.inc.filter(x => x && Object.values(x).some(Boolean));
+  const typed = {}; Object.keys(z.by).forEach(k => { if (k !== 'noInc' && k !== 'preparedBy') typed[z.by[k]] = 1; }); if (z.by.noInc) typed[z.by.noInc] = 1;
+  $('rep-page').innerHTML = `<header><img src="../logo.png" alt="Surf Life Saving Cebu"><div><p>Surf Life Saving Cebu, Inc.</p><h1>Daily operations report</h1><p class="d">Sinulog Tour of Duty ${esc(d.year)}, Basilica Minore del Santo Niño de Cebu</p></div>
+      <div class="r"><b>${esc(d.test ? 'TEST DAY' : d.name)}</b><br>${esc(repDay(d.date))}<br>${d.number ? 'Duty day ' + d.number + ' of ' + d.of : 'Not a duty day'}</div></header>
+    <section>${h2('Overall')}<p>${t('overall')}</p></section>
+    <section class="cards">${card('Volunteers', d.total, before)}${card('Most on duty at once', d.peak.n, d.peak.at ? 'at ' + time(d.peak.at) : '&nbsp;')}${card('Volunteer hours', d.hours, d.average + ' hours average duty')}${card('Patients assisted', v.patients ? v.patients : null, v.hospital ? esc(v.hospital) + ' taken to hospital' : v.patients ? 'Taken to hospital: not recorded' : '&nbsp;')}</section>
+    <section class="two"><div>${h2('Volunteers on duty through the day')}<p class="s">The most on duty at once in each hour</p>${d.byHour.length ? `<div class="bars" style="--n:${d.byHour.length}">${d.byHour.map((x, i) => `<div${i === peakAt ? ' class="on"' : ''}><span>${x[1]}</span><i style="height:${Math.round(x[1] / max * 68)}px"></i><small>${short(x[0])}</small></div>`).join('')}</div>` : `<p>Nobody timed in.</p>`}</div>
+      <div>${h2('Who served')}<table>${d.kinds.map(k => `<tr><td>${esc({ Doctor: 'Doctors', 'Registered Nurse': 'Registered nurses', 'Nursing Graduate (Unlicensed)': 'Nursing graduates', 'Student Nurse': 'Student nurses', 'Allied Health': 'Allied health' }[k[0]] || k[0])}</td><td class="n">${k[1]}</td></tr>`).join('')}<tr class="tot"><td>Total${d.walkins ? ', with ' + repN(d.walkins, 'walk-in') : ''}</td><td class="n">${d.total}</td></tr></table></div></section>
+    <section>${h2('Stations and posts')}${d.places.length ? `<p>${repN(st.length, 'station')} and ${repN(po.length, 'other post')} had volunteers. ${gaps.length ? '<b>Below the minimum team:</b> ' + esc(gaps.slice(0, 3).join('; ')) + (gaps.length > 3 ? '; and ' + repN(gaps.length - 3, 'more time') : '') + '.' : 'Every place kept its minimum team.'}</p><div class="two even">${tab(d.places.slice(0, half))}${d.places.length > half ? tab(d.places.slice(half)) : ''}</div>` : '<p>Nobody was deployed to a place.</p>'}</section>
+    <section>${h2('Incidents')}${inc.length ? `<table class="inc"><thead><tr><th>Time</th><th>Place</th><th>What happened</th><th>Action and result</th></tr></thead><tbody>${inc.map(x => `<tr>${['time', 'place', 'what', 'done'].map(k => `<td>${x[k] ? esc(x[k]) : none}</td>`).join('')}</tr>`).join('')}</tbody></table>` : v.noInc ? '<p>None.</p>' : `<p>${none}</p>`}</section>
+    <section class="two three"><div>${h2('What the patients had')}<p>${t('cases')}</p></div><div>${h2('Supplies')}<p>${t('supplies')}</p></div><div>${h2('Expenses')}<p>${t('expenses')}</p></div></section>
+    <section class="two three"><div>${h2('Remarks')}<p>${t('remarks')}</p></div><div>${h2('Needed from you')}<p>${t('needed')}</p></div><div>${h2('Next duty day')}<p>${d.next ? esc(repDay(d.next.ymd) + (d.next.name ? ', ' + d.next.name : '')) + '. ' : 'This was the last duty day. '}${v.nextnote ? esc(v.nextnote) : ''}</p></div></section>
+    <footer><div>Prepared by<br><b>${t('preparedBy')}</b></div><div>Incident Commander<br><b>${ic.length ? esc(ic.join('; ')) : none}</b></div><div class="r">Printed ${esc(mgWhen(Date.now()))}<br>${Object.keys(typed).length ? 'Typed by ' + esc(Object.keys(typed).join(', ')) : 'Page 1 of 1'}</div></footer>`;
+  const over = $('rep-page').scrollHeight - $('rep-page').clientHeight;
+  $('rep-fit').innerHTML = over > 1 ? '<div class="note warn" id="rep-long">This doesn\'t fit on one page. Shorten a text box, please.</div>' : '';
+}
+if (!TV) {
+  $('m-rep').onclick = () => { $('menu').classList.add('hidden'); showRep(true); };
+  $('rep-x').onclick = () => showRep(false);
+  $('rep-r').onclick = () => repLoad();
+  $('rep-print').onclick = () => { if ($('rep-long')) { toast('It doesn\'t fit on one page yet. Shorten a text box first.'); return; } document.title = 'Daily operations report ' + rep.date; window.print(); renderHeader(); };
+}
+// ======================= end v0.13 =======================
 if (!TV) $('m-manage').onclick = () => { $('menu').classList.add('hidden'); manageSheet(); };
 // ======================= end v0.9 =======================
 
@@ -4480,6 +4613,8 @@ $('btn-tv').onclick = () => {
 function wipe(reason) {
   ['auth', 'session', 'data', 'queue', 'links', 'problems', 'draft', 'notes', 'noteHist', 'who', 'passOver'].forEach(store.del);
   hands++; who = null; over = null;
+  Object.keys(localStorage).filter(k => k.indexOf(PREFIX + 'report.') === 0).forEach(k => localStorage.removeItem(k));
+  rep = { open: false, date: '', data: null, busy: false, error: '' }; $('rep').classList.add('hidden'); $('rep-side').innerHTML = ''; $('rep-page').innerHTML = '';
   notes = { day: '', items: [] }; noteHist = [];
   store.del('summary'); sum.open = false; sum.data = null; $('sum').classList.add('hidden'); $('sum-body').innerHTML = ''; mgRun = null;
   edit = null; cards = []; vols.open = false; $('v-q').value = ''; $('v-body').innerHTML = '';
@@ -4551,7 +4686,7 @@ function guide() {
     on buildings, <i>Ground floor or upstairs?</i>. Each day starts with the last saved pins. <b>Save and lock</b> (needs internet)
     keeps today's pins in the tracker, and can also keep them as a named layout for a repeat day; <b>Load a layout</b> puts a named
     layout's pins back on the map.</p>
-    <p><b>Deploy</b>: on a place's card, <b>Deploy here</b> (tick people At Base, give each a role), <b>Move all</b> or <b>Return all to Base</b>. <b>Edit roles</b> on the card changes who is Team Leader, Assistant Team Leader or Member (picking a role someone has swaps the two). The <b>⋯</b> beside a name: Move, Change role, Return to Base, Time out. You can also <b>drag a name</b> (from Find, a card or Base) onto a pin. After a deploy or move, <b>Undo</b> shows for 10 seconds.
+    <p><b>Deploy</b>: on a place's card, <b>Deploy here</b> (tick people At Base, give each a role), <b>Move all</b> or <b>Return all to Base</b>. <b>Edit roles</b> on the card changes who is Station Team Leader, Medical Team Leader or Member (the Center Aisle has one Team Leader; picking a role someone has swaps the two). The <b>⋯</b> beside a name: Move, Change role, Return to Base, Time out. You can also <b>drag a name</b> (from Find, a card or Base) onto a pin. After a deploy or move, <b>Undo</b> shows for 10 seconds.
     Click any name for that person's card: Deploy, Move, Call back, Time out, Update details (walk-ins).
     If the tracker refuses a lineup (team size, leaders, buddy system), choose <b>Overridden Deployment</b> (logged) or <b>Set as Standby Team</b>
     (kept at Base for that place; it can't be swapped in until it meets the rules). Buttons show "Working…" while the tracker answers.</p>
@@ -4563,6 +4698,8 @@ function guide() {
     <p><b>Manage…</b> (Menu, needs internet): people with <b>Can Manage</b> add officers or switch them on or off, add or withdraw a waiver, correct a volunteer's details set how many Spare ID cards are in hand
     and choose the main Incident Commander by name.
     It asks for a new Google sign-in each time and closes after 15 minutes. Old and new values are shown before saving. <b>Changes</b> lists who changed what, with <b>Undo</b>.</p>
+    <p><b>Daily report…</b> (Menu, needs internet): one A4 page about a duty day. The tracker fills in the volunteers, hours and places; you type the patients, incidents, supplies and expenses. An empty box prints “Not recorded”.
+    Never type a patient's name. Then <b>Print or save as PDF</b>.</p>
     <p><b>One-day laptop pass…</b> (Menu, needs internet): lets someone who is not an officer run this laptop for today. Only the Incident Commander and people with <b>Can Give Pass</b> can give it.
     The person needs an ID, must be timed in, and signs in with their own Google account. They get the Base role <b>Dashboard Manager</b>, see no health details and can't open Manage, Edit Mode or the Summary.
     The pass ends at 11:59 PM, when they time out, or when an officer ends it or takes over. When an officer times in, a small box offers them the laptop; <b>Not now</b> closes it.</p>
@@ -4615,7 +4752,7 @@ document.addEventListener('keydown', (e) => {
   if (TV || e.key !== '@' || !$('modal').classList.contains('hidden')) return;
   const a = document.activeElement;
   if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return;
-  showVols(false); showSum(false);   // a scanned card shows its result in the Time in / out box
+  showVols(false); showSum(false); showRep(false);   // a scanned card shows its result in the Time in / out box
   $('tio').value = ''; $('tio').focus();
 });
 $('m-signout').onclick = () => ask('Sign out?', 'The last copy stays on this laptop until you sign in again.', 'Sign out', () => { auth = null; session = null; store.del('auth'); store.del('session'); try { google.accounts.id.disableAutoSelect(); } catch (e) { /* not loaded */ } lastError = 'Signed out. Sign in to keep the dashboard up to date.'; render(); });
@@ -4630,11 +4767,12 @@ document.addEventListener('keydown', (e) => {
   if (!$('modal').classList.contains('hidden')) closeSheet();
   else if (vols.open) showVols(false);
   else if (sum.open) showSum(false);
+  else if (rep.open) showRep(false);
   else if (edit && edit.armed) { edit.armed = ''; renderEditUi(); }
   else if (edit && edit.sel && edit.sel.length) { edit.sel = []; drawPins(); renderEditUi(); }
   else if (legendFocus) setLegend(legendFocus);
 });
-$('btn-edit').onclick = () => { if (vols.open) showVols(false); showSum(false); if (edit) leaveEdit(); else enterEdit(); };
+$('btn-edit').onclick = () => { if (vols.open) showVols(false); showSum(false); showRep(false); if (edit) leaveEdit(); else enterEdit(); };
 $('btn-closeall').onclick = closeAllCards;
 document.querySelectorAll('.legend [data-lg]').forEach(x => x.onclick = () => setLegend(x.dataset.lg));
 $('z-lbl').onclick = () => { ui.labels = ui.labels === false; saveUi(); render(); };
