@@ -1,5 +1,10 @@
 # Sinulog Tour of Duty pages
 
+**Closed on 28 December 2026.** The app officers use is now Sinulog Duty: https://slscicebphil.github.io/sinulog-duty/
+The first page and `dashboard/` only show a sign that points there. The spreadsheet version still works, as the backup, at
+`backup/` (phones) and `backup/dashboard/` (Base laptop). `cards/`, the ID card maker, stays where it was.
+To open the old addresses again: copy the files from `backup/` over them and raise VERSION in both sw.js files.
+
 The web pages of the Sinulog Tour of Duty Tracker (Surf Life Saving Cebu). GitHub Pages publishes the `main` branch, so every change here goes live within a few minutes.
 
 | Folder | Page | Address |
